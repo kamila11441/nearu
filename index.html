@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
+<title>Nearu</title>
+<style>
+:root{
+  --bg:#f5f4f1; --bg2:#ecebe7; --card:rgba(255,255,255,.78); --card-solid:#fff;
+  --text:#1c1c1e; --text2:#6e6e73; --text3:#a1a1a6; --line:rgba(0,0,0,.07);
+  --accent:#5b7fa6; --green:#6fae8c; --amber:#d9a35b; --red:#cf6f6a;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(30,30,40,.07);
+  --glass:rgba(245,244,241,.72);
+  --spring:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1013; --bg2:#17181c; --card:rgba(30,31,36,.72); --card-solid:#1e1f24;
+    --text:#f2f2f4; --text2:#9a9aa2; --text3:#5e5f66; --line:rgba(255,255,255,.07);
+    --accent:#8fb0d4; --green:#7cc29d; --amber:#e3b06a; --red:#e07f79;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+    --glass:rgba(15,16,19,.7); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#0f1013; --bg2:#17181c; --card:rgba(30,31,36,.72); --card-solid:#1e1f24;
+    --text:#f2f2f4; --text2:#9a9aa2; --text3:#5e5f66; --line:rgba(255,255,255,.07);
+    --accent:#8fb0d4; --green:#7cc29d; --amber:#e3b06a; --red:#e07f79;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+    --glass:rgba(15,16,19,.7); color-scheme:dark;
+}
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+html::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 20% 10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%),
+             radial-gradient(35% 30% at 85% 30%,color-mix(in srgb,var(--green) 10%,transparent),transparent 70%);
+  animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-3%,4%,0) scale(1.05)}}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--glass)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  background:var(--glass);border-bottom:.5px solid var(--line);}
+.bar{max-width:560px;margin:0 auto;padding-block:14px 12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;justify-content:space-between}
+.bar small{display:block;font-size:13px;color:var(--text2);letter-spacing:.01em}
+.bar h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.round{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);
+  box-shadow:var(--shadow);transition:transform .4s var(--spring)}
+.round:active{transform:scale(.9)}
+.round svg{width:18px;height:18px;stroke:var(--accent);stroke-width:2.2;fill:none;stroke-linecap:round}
+
+.summary{margin:20px 4px 14px;font-size:15px;color:var(--text2)}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{position:relative;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-radius:22px;padding:18px 18px 16px;box-shadow:var(--shadow);text-align:left;width:100%;
+  border:.5px solid var(--line);
+  animation:rise .8s var(--spring) both;transition:transform .5s var(--spring)}
+.card:active{transform:scale(.975)}
+@keyframes rise{from{opacity:.001;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.row{display:flex;align-items:center;gap:12px}
+.name{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.city{color:var(--text2);font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px;color:var(--text2)}
+.meta span{display:flex;align-items:center;gap:5px}
+.status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);position:relative;flex:none}
+.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--c);opacity:.25;
+  animation:breathe 3.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.6);opacity:.35}50%{transform:scale(1.3);opacity:0}}
+.headline{margin-top:10px;font-size:14px;color:var(--text);opacity:.85}
+.tag{display:inline-block;white-space:nowrap;font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+  padding:3px 8px;border-radius:99px;background:var(--bg2);color:var(--text2)}
+.checked{text-align:center;font-size:12.5px;color:var(--text3);margin:22px 0 0}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .5s ease;z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-height:92vh;overflow:auto;
+  background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);
+  transform:translateY(calc(100% + 60px));transition:transform .6s var(--spring);padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+.sheet.on{transform:none}
+.sheet .inner{max-width:560px;margin:0 auto;padding:10px 18px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--text3);opacity:.5;margin:0 auto 14px}
+.sheet h2{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--text2);font-size:14.5px;margin-top:2px}
+.close{position:absolute;right:16px;top:16px;width:30px;height:30px;border-radius:50%;background:var(--bg2);
+  display:grid;place-items:center;color:var(--text2);font-size:17px}
+
+.event{background:var(--card-solid);border-radius:18px;padding:16px;margin-top:12px;border:.5px solid var(--line);
+  animation:rise .7s var(--spring) both}
+.event .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.event h3{font-size:16px;font-weight:600;margin-top:8px;letter-spacing:-.01em}
+.event p{font-size:14.5px;color:var(--text2);margin-top:6px}
+.lvl{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;display:flex;align-items:center;gap:6px;
+  background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.lvl i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.why{margin-top:10px;font-size:13px;color:var(--text2);display:flex;gap:6px}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.key{font-size:12.5px;padding:5px 10px;border-radius:10px;background:var(--bg2);color:var(--text);transition:transform .3s var(--spring)}
+.key:active{transform:scale(.93)}
+.foot{display:flex;justify-content:space-between;margin-top:12px;font-size:12.5px;color:var(--text3)}
+.foot a{color:var(--accent);text-decoration:none}
+.calm{text-align:center;padding:36px 20px;color:var(--text2)}
+.dot.still::after{animation:none;opacity:0}
+.hint.untracked{color:var(--amber);margin-top:10px}
+.calm b{display:block;font-size:17px;color:var(--text);margin-bottom:4px}
+.info{background:var(--card-solid);border-radius:18px;margin-top:22px;border:.5px solid var(--line);overflow:hidden}
+.info div{display:flex;justify-content:space-between;padding:13px 16px;font-size:14.5px}
+.info div+div{border-top:.5px solid var(--line)}
+.info span:last-child{color:var(--text2)}
+.label{font-size:13px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:26px 4px 0}
+
+/* form */
+.group{background:var(--card-solid);border-radius:16px;margin-top:10px;border:.5px solid var(--line);overflow:hidden}
+.field{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:12px;min-height:50px}
+.field+.field{border-top:.5px solid var(--line)}
+.field input[type=text],.field input[type=date]{border:0;background:none;font:inherit;color:var(--text);text-align:right;outline:none;min-width:0;flex:1}
+.field input::placeholder{color:var(--text3)}
+.seg{display:flex;background:var(--bg2);border-radius:11px;padding:3px;margin-top:10px;position:relative}
+.seg button{flex:1;padding:8px 4px;font-size:13.5px;font-weight:500;border-radius:9px;position:relative;z-index:1;transition:color .3s}
+.seg .pill{position:absolute;top:3px;bottom:3px;left:3px;border-radius:9px;background:var(--card-solid);box-shadow:0 2px 6px rgba(0,0,0,.1);transition:transform .5s var(--spring),width .5s var(--spring)}
+.dates{overflow:hidden;transition:max-height .6s var(--spring),opacity .4s;max-height:0;opacity:0}
+.dates.on{max-height:200px;opacity:1}
+.toggle{width:51px;height:31px;border-radius:99px;background:var(--bg2);position:relative;transition:background .35s;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .45s var(--spring)}
+.toggle.on{background:var(--green)}
+.toggle.on::after{transform:translateX(20px)}
+.hint{font-size:13px;color:var(--text2);margin:8px 4px 0}
+.primary{width:100%;margin-top:26px;padding:15px;border-radius:15px;background:var(--accent);color:#fff;font-weight:600;
+  font-size:16px;transition:transform .4s var(--spring),opacity .3s}
+.primary:active{transform:scale(.97)}
+.primary:disabled{opacity:.4}
+.danger{width:100%;margin-top:12px;padding:13px;color:var(--red);font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;
+  background:var(--card-solid);box-shadow:var(--shadow);padding:11px 18px;border-radius:99px;font-size:14px;z-index:20;
+  transition:transform .6s var(--spring),opacity .4s}
+.toast.on{transform:translate(-50%,0);opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.card,.event{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div><small id="today"></small><h1>Nearu</h1></div>
+  <div style="display:flex;gap:10px">
+    <button class="round" id="bell" aria-label="Alerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+    <button class="round" id="add" aria-label="Add person"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <p class="summary" id="summary"></p>
+  <div class="list" id="list"></div>
+  <p class="checked" id="checked"></p>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="detail"><div class="inner" id="detailInner"></div></section>
+<section class="sheet" id="form"><div class="inner" id="formInner"></div></section>
+<div class="toast" id="toast"></div>
+
+<script>
+const C={low:'var(--green)',medium:'var(--amber)',high:'var(--red)'};
+const LBL={low:'Unlikely to affect them',medium:'Worth a look',high:'Could affect them'};
+
+// Paste your Cloudflare Worker address here after deploying, e.g. 'https://nearu.yourname.workers.dev'.
+// Left empty, Nearu shows the demo cities below.
+const API='';
+
+// Demo data, used only while API is empty
+const DEMO={
+  'Lisbon':{tz:'Europe/Lisbon',temp:17,sky:'Partly cloudy',emergency:'112',events:[
+    {level:'medium',type:'Transport',title:'Metro strike on the green line',summary:'Workers on the Lisbon Metro green line plan a partial strike tomorrow morning. Buses will run extra services along the route.',why:'City-wide transport · confirmed by operator',keys:['greve metro Lisboa','linha verde'],src:'Público',ago:'40 min ago'},
+    {level:'low',type:'Weather',title:'Light rain expected this evening',summary:'Showers are forecast after 7 pm with mild wind. No warnings have been issued.',why:'Routine forecast · official source',keys:['IPMA chuva'],src:'IPMA',ago:'2 h ago'}]},
+  'Tokyo':{tz:'Asia/Tokyo',temp:11,sky:'Clear',emergency:'110 / 119',events:[
+    {level:'high',type:'Earthquake',title:'Magnitude 5.1 earthquake off the coast',summary:'A moderate earthquake was felt across eastern Tokyo. Some trains paused briefly for safety checks; no tsunami warning was issued.',why:'Felt across the city · Japan Meteorological Agency',keys:['地震 東京','JMA earthquake'],src:'JMA',ago:'25 min ago'},
+    {level:'medium',type:'Power',title:'Power cut in parts of Setagaya',summary:'Around 3,000 homes lost power for about an hour. Supply has mostly been restored.',why:'One district · confirmed by TEPCO',keys:['停電 世田谷','TEPCO outage'],src:'TEPCO',ago:'1 h ago'}]},
+  'Kraków':{tz:'Europe/Warsaw',temp:4,sky:'Foggy',emergency:'112',events:[]}
+};
+
+let people=load()||[
+  {id:1,name:'Mum',city:'Lisbon',mode:'trip',start:'2026-11-26',end:'2026-12-04',pre:false},
+  {id:2,name:'Ola',city:'Tokyo',mode:'lives',pre:false},
+  {id:3,name:'Grandpa',city:'Kraków',mode:'lives',pre:false}
+];
+let alertsOn=false;
+function load(){try{return JSON.parse(localStorage.getItem('nearyou'))}catch(e){return null}}
+function save(){try{localStorage.setItem('nearyou',JSON.stringify(people))}catch(e){}}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+let TRACKED=API?[]:Object.keys(DEMO), LIVE={}, checkedAt=null;
+function key(city){return TRACKED.find(k=>norm(k)===norm(city))}
+function tracked(city){return !!key(city)}
+function data(city){const k=key(city);if(!k)return {tz:null,temp:null,sky:'',emergency:'',events:[],untracked:true};
+  if(!API)return DEMO[k];return LIVE[norm(k)]||{tz:null,temp:null,sky:'',emergency:'112',events:[],pending:true}}
+function ago(t){if(!t)return '';const m=Math.round((Date.now()-new Date(t))/6e4);if(isNaN(m))return '';
+  return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
+async function sync(){
+  if(!API)return;
+  try{
+    TRACKED=await (await fetch(API+'/cities')).json();
+    const cities=[...new Set(people.map(p=>key(p.city)).filter(Boolean))];
+    await Promise.all(cities.map(async c=>{
+      const r=await fetch(API+'/city?name='+encodeURIComponent(c));if(!r.ok)return;
+      const d=await r.json();d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));LIVE[norm(c)]=d;
+      if(d.checkedAt&&(!checkedAt||d.checkedAt<checkedAt))checkedAt=d.checkedAt;
+    }));
+  }catch(e){toast('Couldn’t reach Nearu’s server. Showing the last update.')}
+  render();
+}
+function topLevel(city){const e=data(city).events;return ['high','medium','low'].find(l=>e.some(x=>x.level===l))}
+function localTime(tz){if(!tz)return '';try{return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZone:tz})}catch(e){return ''}}
+function fmt(d){return d?new Date(d).toLocaleDateString([], {day:'numeric',month:'short'}):''}
+function span(p){if(p.mode==='lives')return 'Lives there';if(p.mode==='open')return 'Since '+fmt(p.start);return fmt(p.start)+' – '+fmt(p.end)}
+
+function render(){
+  $('#today').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+  const n=people.filter(p=>topLevel(p.city)==='high'||topLevel(p.city)==='medium').length;
+  $('#summary').textContent=people.length?(n?`${n} of your people ${n>1?'have':'has'} something worth a look nearby.`:'All quiet where your people are.'):'Add someone to start watching their city.';
+  $('#list').innerHTML=people.map((p,i)=>{
+    const d=data(p.city),t=topLevel(p.city),c=d.untracked?'var(--text3)':t?C[t]:'var(--green)';
+    const first=d.events.slice().sort((a,b)=>['high','medium','low'].indexOf(a.level)-['high','medium','low'].indexOf(b.level))[0];
+    return `<button class="card" style="animation-delay:${i*70}ms" data-id="${p.id}">
+      <div class="row"><div><div class="name">${esc(p.name)}</div><div class="city">${esc(p.city)}</div></div>
+      <div class="status" style="--c:${c}">${d.untracked?'Not tracked yet':t?LBL[t]:'All quiet'}<span class="dot${d.untracked?' still':''}"></span></div></div>
+      ${first&&first.level!=='low'?`<div class="headline">${esc(first.title)}</div>`:''}
+      <div class="meta">${d.tz?`<span>🕒 ${localTime(d.tz)}</span>`:''}${d.temp!=null?`<span>${d.temp}° ${d.sky}</span>`:''}<span class="tag">${span(p)}</span></div>
+    </button>`}).join('');
+  $('#checked').textContent=API?(checkedAt?'Last checked '+ago(checkedAt):'Checking…'):'Demo data · last checked just now';
+  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>openDetail(+b.dataset.id));
+}
+
+function openSheet(id){$('#scrim').classList.add('on');$(id).classList.add('on');document.body.style.overflow='hidden'}
+function closeAll(){$('#scrim').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));document.body.style.overflow=''}
+$('#scrim').onclick=closeAll;
+
+function openDetail(id){
+  const p=people.find(x=>x.id===id),d=data(p.city);
+  const ev=d.events.slice().sort((a,b)=>['high','medium','low'].indexOf(a.level)-['high','medium','low'].indexOf(b.level));
+  $('#detailInner').innerHTML=`<div class="grab"></div><button class="close" onclick="closeAll()">✕</button>
+    <h2>${esc(p.name)}</h2><p class="sub">${esc(p.city)} · ${span(p)}${d.tz?' · '+localTime(d.tz)+' local':''}</p>
+    ${d.untracked?`<div class="calm"><b>We’re not tracking ${esc(p.city)} yet</b>We don’t have news or alert sources for this city so far. We’ve saved ${esc(p.name)} and will start showing updates as soon as ${esc(p.city)} is covered.</div>`:ev.length?ev.map((e,i)=>`<article class="event" style="animation-delay:${120+i*80}ms">
+      <div class="top"><span class="tag">${e.type}</span><span class="lvl" style="--c:${C[e.level]}"><i></i>${LBL[e.level]}</span></div>
+      <h3>${esc(e.title)}</h3><p>${esc(e.summary)}</p>
+      <div class="why">ⓘ <span>${esc(e.why)}</span></div>
+      <div class="keys">${e.keys.map(k=>`<button class="key" data-k="${esc(k)}">${esc(k)} ⧉</button>`).join('')}</div>
+      <div class="foot"><span>${esc(e.src)} · ${e.ago}</span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Read original ↗</a>`:''}</div>
+    </article>`).join(''):`<div class="calm"><b>Nothing notable right now</b>No accidents, outages or alerts reported near ${esc(p.city)}.</div>`}
+    <p class="label">If you need help</p>
+    <div class="info">${d.emergency?`<div><span>Emergency number</span><span>${d.emergency}</span></div>`:''}<div><span>Your embassy</span><span>Find contact ↗</span></div></div>
+    <button class="danger" onclick="openForm(${p.id})">Edit ${esc(p.name)}</button>`;
+  $('#detailInner').querySelectorAll('.key').forEach(k=>k.onclick=()=>{try{navigator.clipboard.writeText(k.dataset.k)}catch(e){}toast('Copied: '+k.dataset.k)});
+  $('#detail').scrollTop=0;openSheet('#detail');
+}
+
+function openForm(id){
+  closeAll();
+  const p=id?people.find(x=>x.id===id):{name:'',city:'',mode:'trip',start:'',end:'',pre:false};
+  const modes=[['trip','Trip'],['open','No end date'],['lives','Lives there']];
+  $('#formInner').innerHTML=`<div class="grab"></div><button class="close" onclick="closeAll()">✕</button>
+    <h2>${id?'Edit':'Add someone'}</h2><p class="sub">Who are you thinking of, and where are they?</p>
+    <div class="group" style="margin-top:20px">
+      <label class="field"><span>Name</span><input type="text" id="fName" placeholder="e.g. Mum" value="${esc(p.name)}"></label>
+      <label class="field"><span>City</span><input type="text" id="fCity" placeholder="e.g. Lisbon" value="${esc(p.city)}"></label>
+    </div>
+    <p class="hint untracked" id="cityHint" hidden></p>
+    <p class="label">How long</p>
+    <div class="seg" id="seg"><span class="pill"></span>${modes.map(m=>`<button data-m="${m[0]}">${m[1]}</button>`).join('')}</div>
+    <div class="dates" id="dates"><div class="group">
+      <label class="field"><span>From</span><input type="date" id="fStart" value="${p.start||''}"></label>
+      <label class="field" id="endRow"><span>To</span><input type="date" id="fEnd" value="${p.end||''}"></label>
+      <div class="field" id="preRow"><span>Watch the week before</span><button class="toggle ${p.pre?'on':''}" id="fPre"></button></div>
+    </div><p class="hint" id="preHint">A calm overview of strikes or weather ahead. No pings unless you want them.</p></div>
+    <p class="hint" id="livesHint">Watching starts now and keeps going until you change it.</p>
+    <button class="primary" id="saveBtn">${id?'Save':'Start watching'}</button>
+    ${id?`<button class="danger" id="delBtn">Stop watching</button>`:''}`;
+  let mode=p.mode;
+  const setMode=m=>{mode=m;const btns=[...$('#seg').querySelectorAll('button')],b=btns.find(x=>x.dataset.m===m);
+    const pill=$('#seg .pill');pill.style.width=b.offsetWidth+'px';pill.style.transform=`translateX(${b.offsetLeft-3}px)`;
+    $('#dates').classList.toggle('on',m!=='lives');$('#endRow').style.display=m==='trip'?'':'none';
+    $('#preRow').style.display=$('#preHint').style.display=m==='trip'?'':'none';$('#livesHint').style.display=m==='trip'?'none':'';
+    $('#livesHint').textContent=m==='lives'?'Watching starts now and keeps going until you change it.':'Watching starts on that date and keeps going until you change it.'};
+  $('#seg').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+  $('#fPre').onclick=e=>e.currentTarget.classList.toggle('on');
+  const checkCity=()=>{const v=$('#fCity').value.trim(),h=$('#cityHint');
+    h.hidden=!v||tracked(v);if(!h.hidden)h.textContent=`We’re not tracking ${v} yet. You can still add them, and updates will appear once ${v} is covered.`};
+  $('#fCity').addEventListener('input',checkCity);checkCity();
+  $('#saveBtn').onclick=()=>{
+    const name=$('#fName').value.trim(),city=$('#fCity').value.trim();
+    if(!name||!city){toast('Add a name and a city');return}
+    const np={id:id||Date.now(),name,city,mode,start:$('#fStart').value,end:$('#fEnd').value,pre:$('#fPre').classList.contains('on')};
+    people=id?people.map(x=>x.id===id?np:x):[...people,np];save();closeAll();setTimeout(render,250);sync();toast(!tracked(city)?'Saved. We’re not tracking '+city+' yet':id?'Saved':'Now watching '+city);
+  };
+  if(id)$('#delBtn').onclick=()=>{people=people.filter(x=>x.id!==id);save();closeAll();setTimeout(render,250);toast('Stopped watching')};
+  openSheet('#form');requestAnimationFrame(()=>setMode(mode));
+}
+$('#add').onclick=()=>openForm(null);
+$('#bell').onclick=()=>{alertsOn=!alertsOn;toast(alertsOn?'You’ll be pinged if anything happens':'Pings off · snapshot only')};
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+render();sync();setInterval(()=>render(),60000);setInterval(sync,10*60000);
+</script>
+</body>
+</html>
