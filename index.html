@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-wecob-app-title" content="Nearu">
+<meta name="apple-mobile-web-app-title" content="Nearu">
 <meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
 <title>Nearu</title>
@@ -37,6 +37,8 @@
     --glass:rgba(15,16,19,.7); color-scheme:dark;
 }
 *:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Anything marked hidden stays hidden, whatever its own display style (search results, "Show all", notes). */
+[hidden]{display:none!important}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--text)}
 /* Keep the layout still: room for the scrollbar is always reserved, and the page doesn't rubber-band. */
@@ -188,6 +190,10 @@ header{position:fixed;top:0;left:0;right:0;padding-top:env(safe-area-inset-top,0
 .chip.on{background:var(--accent);color:#fff;border-color:transparent}
 .chip.on i{background:#fff}
 .mk-irr{margin-top:12px;font-size:13px;font-weight:600;color:var(--red)}
+.when{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13px;font-weight:500;color:var(--text2)}
+.when svg{width:13px;height:13px;flex:none;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+.when.ongoing,.when.today{color:var(--text)}
+.outlets{margin-top:6px;font-size:13px;color:var(--text2)}
 .impact{margin-top:12px;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:14px;line-height:1.45;color:var(--text)}
 .impact b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
 .others{background:var(--card-solid);border-radius:18px;margin-top:10px;border:.5px solid var(--line);overflow:hidden}
@@ -292,11 +298,11 @@ const API='https://nearu.kamila11441.workers.dev';
 // Demo data, used only while API is empty
 const DEMO={
   'Lisbon':{hiddenCount:2,hidden:[{title:'Benfica storm past Porto to top the league',src:'Record',why:'Looks like sport, business or culture (“league”)',time:new Date(Date.now()-2*36e5).toISOString()},{title:'Ten years ago: the great Lisbon flood',src:'Observador',why:'A look back, not current news (“years ago”)',time:new Date(Date.now()-5*36e5).toISOString()}],country:'Portugal',cc:'PT',tz:'Europe/Lisbon',temp:17,sky:'Partly cloudy',emergency:'112',events:[
-    {level:'medium',type:'Transport',title:'Metro strike on the green line',summary:'Workers on the Lisbon Metro green line plan a partial strike tomorrow morning. Buses will run extra services along the route.',why:'City-wide transport · confirmed by operator',where:'Lisbon',scope:'city',severity:'moderate',reach:'several districts',chance:'possible',chancePct:18,impact:'If she takes the metro tomorrow morning, getting around may take longer. A late reply could just mean she’s on a bus.',keys:['greve metro Lisboa','linha verde'],src:'Público',ago:'40 min ago'},
+    {level:'medium',type:'Transport',title:'Metro strike on the green line',summary:'Workers on the Lisbon Metro green line plan a partial strike tomorrow morning. Buses will run extra services along the route.',why:'City-wide transport · confirmed by operator',where:'Lisbon',happened:'upcoming',when:'tomorrow morning',scope:'city',severity:'moderate',reach:'several districts',chance:'possible',chancePct:18,impact:'If she takes the metro tomorrow morning, getting around may take longer. A late reply could just mean she’s on a bus.',keys:['greve metro Lisboa','linha verde'],src:'Público',ago:'40 min ago'},
     {level:'low',type:'Weather',title:'Light rain expected this evening',summary:'Showers are forecast after 7 pm with mild wind. No warnings have been issued.',why:'Routine forecast · official source',impact:'Nothing to worry about. At most a wet walk home.',keys:['IPMA chuva'],src:'IPMA',ago:'2 h ago'},{level:'medium',type:'Transport',earlier:true,firstSeen:new Date(Date.now()-9*36e5).toISOString(),title:'Ferry crossings to Barreiro reduced this morning',where:'Lisbon',scope:'city',severity:'moderate',reach:'several districts',chance:'unlikely',chancePct:6,summary:'Fewer ferries ran across the Tagus during the morning rush because of a crew shortage.',why:'One route · confirmed by operator',impact:'If she crosses the river, the trip may have taken longer this morning.',keys:['Transtejo barcos','Barreiro'],src:'RTP',ago:'9 h ago'}]},
   'Tokyo':{others:[{title:'Shinkansen briefly paused for track checks after tremor',original:'地震で新幹線が一時運転見合わせ',src:'NHK',type:'Transport',foreign:true,lang:'ja',keysEn:['bullet train','earthquake','delay']},{title:'渋谷駅周辺で停電、信号機に影響',src:'NHK',type:'Power',foreign:true,lang:'ja',keysEn:['power outage','Shibuya','traffic lights']},{title:'Strong winds expected along the coast tonight',original:'今夜、沿岸部で強風の見込み',src:'JMA',type:'Weather',foreign:true,lang:'ja',keysEn:['strong wind','coast']}],country:'Japan',cc:'JP',tz:'Asia/Tokyo',temp:11,sky:'Clear',emergency:'110 / 119',events:[
-    {level:'high',type:'Earthquake',title:'Magnitude 5.1 earthquake off the coast',summary:'A moderate earthquake was felt across eastern Tokyo. Some trains paused briefly for safety checks; no tsunami warning was issued.',why:'Felt across the city · Japan Meteorological Agency',where:'Off the coast of Chiba',km:60,scope:'region',severity:'moderate',reach:'whole region',chance:'likely',chancePct:45,impact:'Trains may run a little late, and phone networks are often busy right after a quake, so messages can take a while.',keys:['地震 東京'],keysEn:['earthquake','Tokyo','trains'],updates:2,firstSeen:new Date(Date.now()-3*36e5).toISOString(),articles:[{title:'Trains resume on all JR lines after quake checks',src:'NHK',time:new Date(Date.now()-20*6e4).toISOString()},{title:'No tsunami warning after M5.1 quake off Chiba',src:'JMA',time:new Date(Date.now()-50*6e4).toISOString()},{title:'Strong shaking felt across eastern Tokyo',src:'Kyodo',time:new Date(Date.now()-3*36e5).toISOString()}],src:'JMA',ago:'25 min ago'},
-    {level:'medium',type:'Power',title:'Power cut in parts of Setagaya',summary:'Around 3,000 homes lost power for about an hour. Supply has mostly been restored.',why:'One district · confirmed by TEPCO',where:'Setagaya',scope:'city',severity:'moderate',reach:'one neighbourhood',affectedCount:3000,affectedUnit:'homes',chance:'very-unlikely',chancePct:0.5,impact:'If she lives in Setagaya, her phone may have run low while the power was out, so replies could be slow.',keys:['停電 世田谷'],keysEn:['power outage','Setagaya'],src:'TEPCO',ago:'1 h ago'}]},
+    {level:'high',type:'Earthquake',title:'Magnitude 5.1 earthquake off the coast',summary:'A moderate earthquake was felt across eastern Tokyo. Some trains paused briefly for safety checks; no tsunami warning was issued.',why:'Felt across the city · Japan Meteorological Agency',where:'Off the coast of Chiba',happened:'today',when:'25 minutes ago',km:60,scope:'region',severity:'moderate',reach:'whole region',chance:'likely',chancePct:45,impact:'Trains may run a little late, and phone networks are often busy right after a quake, so messages can take a while.',keys:['地震 東京'],keysEn:['earthquake','Tokyo','trains'],outlets:['JMA','NHK','Kyodo'],combined:true,updates:2,firstSeen:new Date(Date.now()-3*36e5).toISOString(),articles:[{title:'Trains resume on all JR lines after quake checks',src:'NHK',time:new Date(Date.now()-20*6e4).toISOString()},{title:'No tsunami warning after M5.1 quake off Chiba',src:'JMA',time:new Date(Date.now()-50*6e4).toISOString()},{title:'Strong shaking felt across eastern Tokyo',src:'Kyodo',time:new Date(Date.now()-3*36e5).toISOString()}],src:'JMA',ago:'25 min ago'},
+    {level:'medium',type:'Power',title:'Power cut in parts of Setagaya',summary:'Around 3,000 homes lost power for about an hour. Supply has mostly been restored.',why:'One district · confirmed by TEPCO',where:'Setagaya',happened:'today',when:'this morning',scope:'city',severity:'moderate',reach:'one neighbourhood',affectedCount:3000,affectedUnit:'homes',chance:'very-unlikely',chancePct:0.5,impact:'If she lives in Setagaya, her phone may have run low while the power was out, so replies could be slow.',keys:['停電 世田谷'],keysEn:['power outage','Setagaya'],src:'TEPCO',ago:'1 h ago'}]},
   'Kraków':{country:'Poland',cc:'PL',tz:'Europe/Warsaw',temp:4,sky:'Foggy',emergency:'112',events:[{level:'low',type:'Weather',title:'Flooding closes mountain roads in the Bieszczady',where:'Ustrzyki Dolne',km:230,scope:'country',severity:'moderate',reach:'several districts',chance:'very-unlikely',chancePct:0.2,summary:'Heavy rain closed several roads in the far south-east. Crews expect to reopen them tomorrow.',why:'Far from Kraków · regional roads only',impact:'This is about 230 km away. Daily life in Kraków isn’t affected, unless he was planning a trip to the mountains.',keys:['powódź Bieszczady','zamknięte drogi'],src:'TVN24',ago:'3 h ago'}]}
 };
 
@@ -329,6 +335,32 @@ function embassyLink(d){
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Headlines still written in another alphabet (Hebrew, Arabic, Cyrillic, Greek, Thai, Hindi, Chinese, Japanese, Korean)
+// are translated into English automatically. Translations are remembered on this device.
+const XS=/[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const XLANG=s=>/[\u0590-\u05ff]/.test(s)?'he':/[\u0600-\u06ff]/.test(s)?'ar':/[\u0400-\u04ff]/.test(s)?'ru':/[\u0370-\u03ff]/.test(s)?'el':/[\u0e00-\u0e7f]/.test(s)?'th':/[\u0900-\u097f]/.test(s)?'hi':/[\uac00-\ud7af]/.test(s)?'ko':/[\u3040-\u30ff]/.test(s)?'ja':'zh';
+let TR=(()=>{try{return JSON.parse(localStorage.getItem('nearu-tr')||'{}')}catch(e){return {}}})();
+function saveTR(){const k=Object.keys(TR);if(k.length>400)for(const x of k.slice(0,k.length-400))delete TR[x];try{localStorage.setItem('nearu-tr',JSON.stringify(TR))}catch(e){}}
+// A headline as HTML: English when known, otherwise marked to be translated once the card is open.
+function tx(s,lang){s=String(s||'');if(!XS.test(s))return esc(s);
+  if(TR[s])return `<span class="xt done" title="${esc(s)}">${esc(TR[s])}</span>`;
+  return `<span class="xt" data-x="${esc(s)}" data-lang="${esc(/^[a-z]{2}$/.test(lang||'')&&lang!=='en'?lang:XLANG(s))}">${esc(s)}</span>`}
+// The original headline under a translated one.
+const orig=(s)=>{s=String(s||'');return XS.test(s)&&TR[s]?`<span class="o">${esc(s)}</span>`:''};
+const TRQ={};
+async function autoTranslate(root,quiet){
+  if(!BASE)return;
+  const els=[...root.querySelectorAll('.xt:not(.done)')].slice(0,12);
+  for(const el of els){
+    const s=el.dataset.x;
+    try{
+      if(!TR[s]){TRQ[s]=TRQ[s]||api('/translate',{method:'POST',body:JSON.stringify({text:s,from:el.dataset.lang})}).then(async r=>{const j=await r.json();return r.ok&&j.text&&!XS.test(j.text)?j.text.trim():''}).finally(()=>setTimeout(()=>delete TRQ[s],0));
+        const en=await TRQ[s];if(!en)continue;TR[s]=en;saveTR()}
+      root.querySelectorAll('.xt:not(.done)').forEach(x=>{if(x.dataset.x!==s)return;x.textContent=TR[s];x.classList.add('done');x.title=s;
+        const host=x.closest('h3,.headline,a')||x;if(!quiet&&host.nextElementSibling?.textContent!==s)host.insertAdjacentHTML('afterend',`<span class="o">${esc(s)}</span>`)});
+    }catch(e){break}
+  }
+}
 const norm=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const BASE=API.trim().replace(/\/+$/,'');
 let LIVE={}, checkedAt=null, offline=false, pollTimer=null;
@@ -467,6 +499,14 @@ function estimate(e,p){
     <div><span>For ${esc(p.name)}</span><b style="color:${c[1]}">${c[0]}</b>${odds?`<small>${odds}</small>`:''}</div>
     ${pct!=null?`<div class="meter" title="Rough estimate" style="--c:${c[1]}"><i style="width:${Math.min(100,Math.max(1,pct))}%"></i></div>`:''}</div>`;
 }
+const listText=a=>a.length<=1?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+// When the event itself happened (not when the article came out).
+function whenLine(e){
+  const w=e.when?` · ${e.when}`:'';
+  const t={today:'Today'+w,yesterday:'Yesterday'+w,ongoing:'Still ongoing'+w,upcoming:'Planned'+w,earlier:'Happened earlier'+w}[e.happened];
+  if(!t)return '';
+  return `<div class="when ${e.happened}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(t)}</div>`;
+}
 // Where the event happened, compared with the person's city.
 function whereLine(e,p){
   const city=(data(p.city).city||p.city);
@@ -566,13 +606,14 @@ function render(){
     return `<button class="card${off?' off':''}" style="animation-delay:${i*70}ms" data-id="${p.id}">
       <div class="row"><div><div class="name">${esc(p.name)}</div><div class="city">${esc(p.city)}</div></div>
       <div class="status" style="--c:${c}">${label}<span class="dot${off||(st&&st!=='pending')?' still':''}"></span></div></div>
-      ${first&&first.level!=='low'?`<div class="headline">${esc(first.title)}</div>`:''}
+      ${first&&first.level!=='low'?`<div class="headline">${tx(first.title)}</div>`:''}
       <div class="meta">${d.tz?`<span>🕒 ${localTime(d.tz)}</span>`:''}${d.temp!=null?`<span>${d.temp}° ${d.sky}</span>`:''}<span class="tag">${span(p)}</span>${ts==='ahead'?'<span class="tag ahead">Watching ahead</span>':''}</div>
     </button>`}).join('');
   const on=$('#offlineNote');on.hidden=!(BASE&&isOffline());
   if(!on.hidden)on.textContent=savedAt?`You’re offline. Showing results from ${ago(savedAt)}. Nearu updates by itself when you’re back online.`:'You’re offline. Nearu updates by itself when you’re back online.';
   $('#checked').textContent=BASE?(checkedAt?'Last checked '+ago(checkedAt):'Checking…'):'Demo data · last checked just now';
   document.querySelectorAll('.card').forEach(b=>b.onclick=()=>openDetail(+b.dataset.id));
+  autoTranslate($('#list'),true);
 }
 
 // A finished or not-yet-started trip: say what Nearu is (not) doing, with a quick way to change the dates.
@@ -607,7 +648,7 @@ function openDetail(id){
     ${state(d)==='untracked'?'':`<div class="checkrow"><span id="checkedLine">${d.checkedAt?'Updated '+ago(d.checkedAt):d.pending?'First check in progress':BASE?'':'Demo data'}</span>
       <button class="checknow" id="checkNow"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Check now</button></div>`}
     ${state(d)?`<div class="calm">${({
-      badServer:`<b>Nearu’s server isn’t answering as expected</b>The address in index.html may be wrong, the server may still be running an old version, or it’s locked to a different website (see ALLOWED_ORIGIN in the backend README). Open <span style="user-select:all;color:var(--text)">${esc(BASE)}</span> in your browser. It should show <span style="color:var(--text)">"version": 18</span>. If it doesn’t, run <span style="color:var(--text)">npx wrangler deploy</span> again from the Nearu backend folder.`,
+      badServer:`<b>Nearu’s server isn’t answering as expected</b>The address in index.html may be wrong, the server may still be running an old version, or it’s locked to a different website (see ALLOWED_ORIGIN in the backend README). Open <span style="user-select:all;color:var(--text)">${esc(BASE)}</span> in your browser. It should show <span style="color:var(--text)">"version": 22</span>. If it doesn’t, run <span style="color:var(--text)">npx wrangler deploy</span> again from the Nearu backend folder.`,
       untracked:`<b>Not tracked in the demo</b>The demo only covers Lisbon, Tokyo and Kraków. Once Nearu is connected to its server, every city is watched.`,
       notFound:`<b>We couldn’t find “${esc(p.city)}”</b>Check the spelling, or try the city’s name in English.`,
       full:`<b>Nearu is watching as many cities as it can</b>The free plan has room for a limited number. Cities nobody opens for two weeks drop off, which frees space.`,
@@ -615,12 +656,13 @@ function openDetail(id){
       pending:`<b>Checking ${esc(p.city)} for the first time</b>This usually takes a minute or two. The page updates by itself.`
     })[state(d)]}</div>`:ev.length?ev.map((e,i)=>`<article class="event" style="animation-delay:${120+i*80}ms">
       <div class="top"><span class="tag">${e.type}</span>${(e.updates||0)>0?'<span class="tag earlier" title="Nearu is following this story and linking new articles to it.">Following</span>':e.earlier?'<span class="tag earlier" title="Not in the latest news, but Nearu keeps following it because it was serious.">Earlier</span>':''}${e.marked?'<span class="tag mine">Changed by you</span>':e.followedByYou?'<span class="tag mine">Following for you</span>':''}<span class="lvl" style="--c:${C[e.level]}"><i></i>${LBL[e.level]}</span></div>
-      <h3>${esc(e.title)}</h3>${whereLine(e,p)}<p>${esc(e.summary||'No summary yet. The original story has the details.')}</p>${estimate(e,p)}
+      <h3>${tx(e.title)}</h3>${e.original&&!XS.test(e.title)?`<span class="o">${esc(e.original)}</span>`:orig(e.title)}${whereLine(e,p)}${whenLine(e)}<p>${esc(e.summary||'No summary yet. The original story has the details.')}</p>${estimate(e,p)}
       <div class="why">ⓘ <span>${esc(e.why)}</span></div>
+      ${(e.outlets||[]).length>1?`<div class="outlets">${e.combined?'One summary from ':'Reported by '}${e.combined?`${e.outlets.length} outlets: `:''}${esc(listText(e.outlets))}</div>`:''}
       <p class="impact"><b>How it could affect ${esc(p.name)}</b>${esc(e.impact||'There’s no detail yet on how this affects people in the city. The original story may say more.')}</p>
       <div class="keys">${(e.keys||[]).map(k=>`<button class="key" data-k="${esc(k)}">${esc(k)} ⧉</button>`).join('')}${(e.keysEn||[]).filter(k=>!(e.keys||[]).includes(k)).map(k=>`<button class="key en" data-k="${esc(k)}"><b>EN</b> ${esc(k)} ⧉</button>`).join('')}</div>
-      ${(e.articles||[]).length>1?`<details class="timeline"><summary>${e.articles.length-1} update${e.articles.length>2?'s':''} on this story · latest ${ago(e.articles[0].time)}</summary>
-        <ol>${e.articles.map(a=>`<li><a href="${esc(a.url||'#')}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc([a.src,ago(a.time)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol></details>`:''}
+      ${(e.articles||[]).length>1?`<details class="timeline"><summary>${e.articles.length} articles on this story · latest ${ago(e.articles[0].time)}</summary>
+        <ol>${e.articles.map(a=>`<li><a href="${esc(a.url||'#')}" target="_blank" rel="noopener">${tx(a.title)}</a>${a.original&&!XS.test(a.title)?`<span class="o">${esc(a.original)}</span>`:orig(a.title)}<span>${esc([a.src,ago(a.time)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol></details>`:''}
       <div class="foot"><span>${esc(e.src)} · ${e.ago}${e.firstSeen?` · first found ${ago(e.firstSeen)}`:''}</span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Read original ↗</a>`:''}</div>
       <div class="markbar"><button class="mk-open" data-i="${i}">Change</button>${e.marked?`<button class="mk-undo" data-i="${i}">Undo</button>`:''}</div>
       <div class="markpanel" id="mp${i}" hidden>
@@ -631,15 +673,15 @@ function openDetail(id){
     </article>`).join(''):`<div class="calm"><b>Nothing notable right now</b>No accidents, outages or alerts reported near ${esc(p.city)}.</div>`}
     ${(d.others||[]).length?`<p class="label">Everything else we found (${d.others.length})</p>
     <div class="others" id="othersList">${d.others.map((o,i)=>`<div class="row" ${i>=6?'hidden':''}>
-        <a ${o.url?`href="${esc(o.url)}" target="_blank" rel="noopener"`:''}><span class="t" id="ot${i}">${esc(o.title)}</span></a>
-        ${o.original?`<span class="o">${esc(o.original)}</span>`:''}
+        <a ${o.url?`href="${esc(o.url)}" target="_blank" rel="noopener"`:''}><span class="t" id="ot${i}">${tx(o.title,o.lang)}</span></a>
+        ${o.original?`<span class="o">${esc(o.original)}</span>`:orig(o.title)}
         ${(o.keysEn||[]).length?`<div class="kw" aria-label="English keywords">${o.keysEn.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}
         <div class="acts"><span class="m">${esc([o.type&&o.type!=='Other'?o.type:'',o.src,o.time?ago(o.time):''].filter(Boolean).join(' · '))}</span>
-        ${o.foreign&&!o.original?`<button class="tr" data-i="${i}" data-lang="${esc(o.lang||'')}">Translate</button>`:''}
+        ${o.foreign&&!o.original&&!XS.test(o.title)?`<button class="tr" data-i="${i}" data-lang="${esc(o.lang||'')}">Translate</button>`:''}
         <button class="mk-rel" data-o="${i}">Relevant</button><button class="mk-nrel" data-o="${i}">Not relevant</button></div></div>`).join('')}
       ${d.others.length>6?`<button class="more" id="showAll">Show all ${d.others.length}</button>`:''}</div>`:''}
     ${d.hiddenCount?`<details class="hiddenlist"><summary>${d.hiddenCount} stor${d.hiddenCount>1?'ies':'y'} hidden as not relevant</summary>
-      <div class="others">${(d.hidden||[]).map((h,hi)=>`<div class="row"><a ${h.url?`href="${esc(h.url)}" target="_blank" rel="noopener"`:''}><span class="t">${esc(h.title)}</span></a><span class="o">${esc(h.why||'')}</span>
+      <div class="others">${(d.hidden||[]).map((h,hi)=>`<div class="row"><a ${h.url?`href="${esc(h.url)}" target="_blank" rel="noopener"`:''}><span class="t">${tx(h.title,h.lang)}</span></a>${h.original?`<span class="o">${esc(h.original)}</span>`:orig(h.title)}<span class="o">${esc(h.why||'')}</span>
       <div class="acts"><span class="m">${esc([h.src,h.time?ago(h.time):''].filter(Boolean).join(' · '))}</span>${h.marked?`<button class="mk-hundo" data-h="${hi}">Undo</button>`:`<button class="mk-hrel" data-h="${hi}">Relevant</button>`}</div></div>`).join('')}</div></details>`:''}
     <p class="label">If you need help</p>
     <div class="info">${d.emergency?`<div><span>Emergency number</span><span>${d.emergency}</span></div>`:''}${(()=>{const e=embassyLink(d);return e.same?`<div><span>Your embassy</span><span>Not needed, they’re in ${esc(regionName(home))}</span></div>`:
@@ -663,6 +705,7 @@ function openDetail(id){
   const sa=$('#showAll');if(sa)sa.onclick=()=>{$('#othersList').querySelectorAll('.row[hidden]').forEach(a=>a.hidden=false);sa.remove()};
   $('#detailInner').querySelectorAll('.tr').forEach(b=>b.onclick=()=>translateRow(b,d.others[+b.dataset.i]));
   $('#homeSel').onchange=e=>{setHome(e.target.value);openDetail(p.id)};
+  autoTranslate(root);
   if(!$('#detail').classList.contains('on')){$('#detail').scrollTop=0;openSheet('#detail')}
 }
 
