@@ -1,0 +1,17 @@
+name = "nearu"
+main = "src/worker.js"
+compatibility_date = "2026-06-01"
+
+# Runs the news check every 30 minutes
+[triggers]
+crons = ["*/30 * * * *"]
+
+# Where the city updates are saved (free, no card).
+# Replace the id below with the one printed by: npx wrangler kv namespace create nearu
+[[kv_namespaces]]
+binding = "KV"
+id = "cacaad922c9f4e2ea74a9ad4e05d5bd7"
+
+# Cloudflare's built-in AI, used to translate, summarise and score
+[ai]
+binding = "AI"
