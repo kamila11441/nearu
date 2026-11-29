@@ -345,6 +345,7 @@ function saveTR(){const k=Object.keys(TR);if(k.length>400)for(const x of k.slice
 function tx(s,lang){s=String(s||'');if(!XS.test(s))return esc(s);
   if(TR[s])return `<span class="xt done" title="${esc(s)}">${esc(TR[s])}</span>`;
   return `<span class="xt" data-x="${esc(s)}" data-lang="${esc(/^[a-z]{2}$/.test(lang||'')&&lang!=='en'?lang:XLANG(s))}">${esc(s)}</span>`}
+function tx(s,lang){s=String(s||'');s=s.replace(/\s+,/g, ',');if(!XS.test(s))return esc(s);
 // The original headline under a translated one.
 const orig=(s)=>{s=String(s||'');return XS.test(s)&&TR[s]?`<span class="o">${esc(s)}</span>`:''};
 const TRQ={};
