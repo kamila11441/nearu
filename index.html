@@ -89,6 +89,16 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
 .grab{width:38px;height:5px;border-radius:3px;background:var(--text3);opacity:.5;margin:0 auto 14px}
 .sheet h2{font-size:24px;font-weight:700;letter-spacing:-.02em}
 .sub{color:var(--text2);font-size:14.5px;margin-top:2px}
+.checkrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:10px 10px 10px 16px;
+  background:var(--card-solid);border:.5px solid var(--line);border-radius:16px}
+.checkrow span{font-size:13.5px;color:var(--text2);min-width:0}
+.checknow{display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,transparent);
+  color:var(--accent);font-weight:600;font-size:14px;white-space:nowrap;transition:transform .4s var(--spring),opacity .3s}
+.checknow:active{transform:scale(.95)}
+.checknow:disabled{opacity:.55;cursor:default}
+.checknow svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.checknow.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .close{position:absolute;right:16px;top:16px;width:30px;height:30px;border-radius:50%;background:var(--bg2);
   display:grid;place-items:center;color:var(--text2);font-size:17px}
 
@@ -171,7 +181,7 @@ const LBL={low:'Unlikely to affect them',medium:'Worth a look',high:'Could affec
 
 // Paste your Cloudflare Worker address here after deploying, e.g. 'https://nearu.yourname.workers.dev'.
 // Left empty, Nearu shows the demo cities below.
-const API='https://kamila11441.workers.dev';
+const API='';
 
 // Demo data, used only while API is empty
 const DEMO={
@@ -196,25 +206,58 @@ function save(){try{localStorage.setItem('nearyou',JSON.stringify(people))}catch
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-let TRACKED=API?[]:Object.keys(DEMO), LIVE={}, checkedAt=null;
-function key(city){return TRACKED.find(k=>norm(k)===norm(city))}
-function tracked(city){return !!key(city)}
-function data(city){const k=key(city);if(!k)return {tz:null,temp:null,sky:'',emergency:'',events:[],untracked:true};
-  if(!API)return DEMO[k];return LIVE[norm(k)]||{tz:null,temp:null,sky:'',emergency:'112',events:[],pending:true}}
+const BASE=API.trim().replace(/\/+$/,'');
+let LIVE={}, checkedAt=null, offline=false, pollTimer=null;
+function demoKey(city){return Object.keys(DEMO).find(k=>norm(k)===norm(city))}
+// With a server, every city is watched. In demo mode only the demo cities are.
+function tracked(city){return BASE?true:!!demoKey(city)}
+const EMPTY={tz:null,temp:null,sky:'',emergency:'',events:[]};
+function data(city){
+  if(!BASE){const k=demoKey(city);return k?DEMO[k]:{...EMPTY,untracked:true}}
+  return LIVE[norm(city)]||(offline?{...EMPTY,offline:true}:{...EMPTY,pending:true});
+}
+function state(d){return d.untracked?'untracked':d.notFound?'notFound':d.full?'full':d.offline?'offline':d.pending?'pending':null}
+const STATE={untracked:'Not tracked yet',notFound:'City not found',full:'Can’t add more cities',offline:'Can’t connect',pending:'Checking…'};
 function ago(t){if(!t)return '';const m=Math.round((Date.now()-new Date(t))/6e4);if(isNaN(m))return '';
   return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 async function sync(){
-  if(!API)return;
-  try{
-    TRACKED=await (await fetch(API+'/cities')).json();
-    const cities=[...new Set(people.map(p=>key(p.city)).filter(Boolean))];
-    await Promise.all(cities.map(async c=>{
-      const r=await fetch(API+'/city?name='+encodeURIComponent(c));if(!r.ok)return;
-      const d=await r.json();d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));LIVE[norm(c)]=d;
-      if(d.checkedAt&&(!checkedAt||d.checkedAt<checkedAt))checkedAt=d.checkedAt;
-    }));
-  }catch(e){toast('Couldn’t reach Nearu’s server. Showing the last update.')}
+  if(!BASE)return;
+  const cities=[...new Set(people.map(p=>p.city.trim()))];
+  let failed=0;checkedAt=null;
+  await Promise.all(cities.map(async c=>{
+    try{
+      const r=await fetch(BASE+'/city?name='+encodeURIComponent(c));
+      const d=await r.json().catch(()=>({}));
+      if(r.status===404)LIVE[norm(c)]={...EMPTY,notFound:true};
+      else if(r.status===429)LIVE[norm(c)]={...EMPTY,full:true};
+      else if(!r.ok)throw new Error(r.status);
+      else{d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));d.emergency=d.emergency||'';LIVE[norm(c)]=d;
+        if(d.checkedAt&&(!checkedAt||d.checkedAt<checkedAt))checkedAt=d.checkedAt}
+    }catch(e){failed++}
+  }));
+  offline=cities.length>0&&failed===cities.length;
+  if(failed)toast(offline?'Can’t reach Nearu’s server. Check the address in index.html.':'Some cities couldn’t update. Trying again soon.');
   render();
+  // A new city takes a minute or two for its first check, so look again soon.
+  clearTimeout(pollTimer);
+  if(Object.values(LIVE).some(d=>d.pending)||failed)pollTimer=setTimeout(sync,60000);
+}
+// Fetch fresh news for one city right away, instead of waiting for the next scheduled check.
+async function checkNow(p,btn){
+  btn.disabled=true;btn.classList.add('busy');btn.lastChild.textContent='Checking…';$('#checkedLine').textContent='Looking for news and alerts…';
+  try{
+    if(!BASE){await new Promise(r=>setTimeout(r,1400));const k=demoKey(p.city);if(k)DEMO[k].checkedAt=new Date().toISOString();toast('Checked '+p.city+'. Nothing new.')}
+    else{
+      const r=await fetch(BASE+'/check?name='+encodeURIComponent(p.city.trim()),{method:'POST'});
+      const d=await r.json().catch(()=>({}));
+      if(r.status===429&&d.wait)toast(`${p.city} was checked ${d.wait<1?'just now':d.wait+' min ago'}. Showing the latest.`);
+      else if(r.status===429)toast('Too many checks today. Updates still run every 30 minutes.');
+      else if(!r.ok)throw new Error(r.status);
+      if(d.city){d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));LIVE[norm(p.city)]=d;offline=false;
+        if(r.ok)toast(d.events.length?`Checked ${p.city}. ${d.events.length} update${d.events.length>1?'s':''}.`:`Checked ${p.city}. All quiet.`)}
+    }
+  }catch(e){toast('Couldn’t check right now. Try again in a moment.')}
+  render();openDetail(p.id);
 }
 function topLevel(city){const e=data(city).events;return ['high','medium','low'].find(l=>e.some(x=>x.level===l))}
 function localTime(tz){if(!tz)return '';try{return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZone:tz})}catch(e){return ''}}
@@ -226,15 +269,15 @@ function render(){
   const n=people.filter(p=>topLevel(p.city)==='high'||topLevel(p.city)==='medium').length;
   $('#summary').textContent=people.length?(n?`${n} of your people ${n>1?'have':'has'} something worth a look nearby.`:'All quiet where your people are.'):'Add someone to start watching their city.';
   $('#list').innerHTML=people.map((p,i)=>{
-    const d=data(p.city),t=topLevel(p.city),c=d.untracked?'var(--text3)':t?C[t]:'var(--green)';
+    const d=data(p.city),st=state(d),t=topLevel(p.city),c=st?'var(--text3)':t?C[t]:'var(--green)';
     const first=d.events.slice().sort((a,b)=>['high','medium','low'].indexOf(a.level)-['high','medium','low'].indexOf(b.level))[0];
     return `<button class="card" style="animation-delay:${i*70}ms" data-id="${p.id}">
       <div class="row"><div><div class="name">${esc(p.name)}</div><div class="city">${esc(p.city)}</div></div>
-      <div class="status" style="--c:${c}">${d.untracked?'Not tracked yet':t?LBL[t]:'All quiet'}<span class="dot${d.untracked?' still':''}"></span></div></div>
+      <div class="status" style="--c:${c}">${st?STATE[st]:t?LBL[t]:'All quiet'}<span class="dot${st&&st!=='pending'?' still':''}"></span></div></div>
       ${first&&first.level!=='low'?`<div class="headline">${esc(first.title)}</div>`:''}
       <div class="meta">${d.tz?`<span>🕒 ${localTime(d.tz)}</span>`:''}${d.temp!=null?`<span>${d.temp}° ${d.sky}</span>`:''}<span class="tag">${span(p)}</span></div>
     </button>`}).join('');
-  $('#checked').textContent=API?(checkedAt?'Last checked '+ago(checkedAt):'Checking…'):'Demo data · last checked just now';
+  $('#checked').textContent=BASE?(checkedAt?'Last checked '+ago(checkedAt):'Checking…'):'Demo data · last checked just now';
   document.querySelectorAll('.card').forEach(b=>b.onclick=()=>openDetail(+b.dataset.id));
 }
 
@@ -247,7 +290,15 @@ function openDetail(id){
   const ev=d.events.slice().sort((a,b)=>['high','medium','low'].indexOf(a.level)-['high','medium','low'].indexOf(b.level));
   $('#detailInner').innerHTML=`<div class="grab"></div><button class="close" onclick="closeAll()">✕</button>
     <h2>${esc(p.name)}</h2><p class="sub">${esc(p.city)} · ${span(p)}${d.tz?' · '+localTime(d.tz)+' local':''}</p>
-    ${d.untracked?`<div class="calm"><b>We’re not tracking ${esc(p.city)} yet</b>We don’t have news or alert sources for this city so far. We’ve saved ${esc(p.name)} and will start showing updates as soon as ${esc(p.city)} is covered.</div>`:ev.length?ev.map((e,i)=>`<article class="event" style="animation-delay:${120+i*80}ms">
+    ${state(d)==='untracked'||state(d)==='notFound'?'':`<div class="checkrow"><span id="checkedLine">${d.checkedAt?'Updated '+ago(d.checkedAt):d.pending?'First check in progress':BASE?'':'Demo data'}</span>
+      <button class="checknow" id="checkNow"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Check now</button></div>`}
+    ${state(d)?`<div class="calm">${({
+      untracked:`<b>Not tracked in the demo</b>The demo only covers Lisbon, Tokyo and Kraków. Once Nearu is connected to its server, every city is watched.`,
+      notFound:`<b>We couldn’t find “${esc(p.city)}”</b>Check the spelling, or try the city’s name in English.`,
+      full:`<b>Nearu is watching as many cities as it can</b>The free plan has room for a limited number. Cities nobody opens for two weeks drop off, which frees space.`,
+      offline:`<b>Can’t reach Nearu’s server</b>Check your connection. If this keeps happening, check the server address in index.html.`,
+      pending:`<b>Checking ${esc(p.city)} for the first time</b>This usually takes a minute or two. The page updates by itself.`
+    })[state(d)]}</div>`:ev.length?ev.map((e,i)=>`<article class="event" style="animation-delay:${120+i*80}ms">
       <div class="top"><span class="tag">${e.type}</span><span class="lvl" style="--c:${C[e.level]}"><i></i>${LBL[e.level]}</span></div>
       <h3>${esc(e.title)}</h3><p>${esc(e.summary)}</p>
       <div class="why">ⓘ <span>${esc(e.why)}</span></div>
@@ -258,7 +309,8 @@ function openDetail(id){
     <div class="info">${d.emergency?`<div><span>Emergency number</span><span>${d.emergency}</span></div>`:''}<div><span>Your embassy</span><span>Find contact ↗</span></div></div>
     <button class="danger" onclick="openForm(${p.id})">Edit ${esc(p.name)}</button>`;
   $('#detailInner').querySelectorAll('.key').forEach(k=>k.onclick=()=>{try{navigator.clipboard.writeText(k.dataset.k)}catch(e){}toast('Copied: '+k.dataset.k)});
-  $('#detail').scrollTop=0;openSheet('#detail');
+  const cb=$('#checkNow');if(cb)cb.onclick=()=>checkNow(p,cb);
+  if(!$('#detail').classList.contains('on')){$('#detail').scrollTop=0;openSheet('#detail')}
 }
 
 function openForm(id){
@@ -291,13 +343,13 @@ function openForm(id){
   $('#seg').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
   $('#fPre').onclick=e=>e.currentTarget.classList.toggle('on');
   const checkCity=()=>{const v=$('#fCity').value.trim(),h=$('#cityHint');
-    h.hidden=!v||tracked(v);if(!h.hidden)h.textContent=`We’re not tracking ${v} yet. You can still add them, and updates will appear once ${v} is covered.`};
+    h.hidden=!v||tracked(v);if(!h.hidden)h.textContent=`The demo only covers Lisbon, Tokyo and Kraków. Once Nearu is connected, any city works.`};
   $('#fCity').addEventListener('input',checkCity);checkCity();
   $('#saveBtn').onclick=()=>{
     const name=$('#fName').value.trim(),city=$('#fCity').value.trim();
     if(!name||!city){toast('Add a name and a city');return}
     const np={id:id||Date.now(),name,city,mode,start:$('#fStart').value,end:$('#fEnd').value,pre:$('#fPre').classList.contains('on')};
-    people=id?people.map(x=>x.id===id?np:x):[...people,np];save();closeAll();setTimeout(render,250);sync();toast(!tracked(city)?'Saved. We’re not tracking '+city+' yet':id?'Saved':'Now watching '+city);
+    people=id?people.map(x=>x.id===id?np:x):[...people,np];save();closeAll();setTimeout(render,250);sync();toast(id?'Saved':'Now watching '+city);
   };
   if(id)$('#delBtn').onclick=()=>{people=people.filter(x=>x.id!==id);save();closeAll();setTimeout(render,250);toast('Stopped watching')};
   openSheet('#form');requestAnimationFrame(()=>setMode(mode));
