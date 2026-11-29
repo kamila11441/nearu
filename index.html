@@ -124,6 +124,10 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
 .info div{display:flex;justify-content:space-between;padding:13px 16px;font-size:14.5px}
 .info div+div{border-top:.5px solid var(--line)}
 .info span:last-child{color:var(--text2)}
+.info a{color:var(--accent);text-decoration:none;text-align:right}
+.info a:hover{text-decoration:underline}
+.home{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-top:.5px solid var(--line);font-size:14.5px}
+.home select{font:inherit;color:var(--text);background:var(--bg2);border:0;border-radius:9px;padding:5px 8px;max-width:55%}
 .label{font-size:13px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:26px 4px 0}
 
 /* form */
@@ -185,13 +189,13 @@ const API='https://nearu.kamila11441.workers.dev';
 
 // Demo data, used only while API is empty
 const DEMO={
-  'Lisbon':{tz:'Europe/Lisbon',temp:17,sky:'Partly cloudy',emergency:'112',events:[
+  'Lisbon':{country:'Portugal',cc:'PT',tz:'Europe/Lisbon',temp:17,sky:'Partly cloudy',emergency:'112',events:[
     {level:'medium',type:'Transport',title:'Metro strike on the green line',summary:'Workers on the Lisbon Metro green line plan a partial strike tomorrow morning. Buses will run extra services along the route.',why:'City-wide transport · confirmed by operator',keys:['greve metro Lisboa','linha verde'],src:'Público',ago:'40 min ago'},
     {level:'low',type:'Weather',title:'Light rain expected this evening',summary:'Showers are forecast after 7 pm with mild wind. No warnings have been issued.',why:'Routine forecast · official source',keys:['IPMA chuva'],src:'IPMA',ago:'2 h ago'}]},
-  'Tokyo':{tz:'Asia/Tokyo',temp:11,sky:'Clear',emergency:'110 / 119',events:[
+  'Tokyo':{country:'Japan',cc:'JP',tz:'Asia/Tokyo',temp:11,sky:'Clear',emergency:'110 / 119',events:[
     {level:'high',type:'Earthquake',title:'Magnitude 5.1 earthquake off the coast',summary:'A moderate earthquake was felt across eastern Tokyo. Some trains paused briefly for safety checks; no tsunami warning was issued.',why:'Felt across the city · Japan Meteorological Agency',keys:['地震 東京','JMA earthquake'],src:'JMA',ago:'25 min ago'},
     {level:'medium',type:'Power',title:'Power cut in parts of Setagaya',summary:'Around 3,000 homes lost power for about an hour. Supply has mostly been restored.',why:'One district · confirmed by TEPCO',keys:['停電 世田谷','TEPCO outage'],src:'TEPCO',ago:'1 h ago'}]},
-  'Kraków':{tz:'Europe/Warsaw',temp:4,sky:'Foggy',emergency:'112',events:[]}
+  'Kraków':{country:'Poland',cc:'PL',tz:'Europe/Warsaw',temp:4,sky:'Foggy',emergency:'112',events:[]}
 };
 
 let people=load()||[
@@ -202,6 +206,22 @@ let people=load()||[
 let alertsOn=false;
 function load(){try{return JSON.parse(localStorage.getItem('nearyou'))}catch(e){return null}}
 function save(){try{localStorage.setItem('nearyou',JSON.stringify(people))}catch(e){}}
+
+// Your home country decides which embassy to look up. Guessed from the browser language, changeable in any city's help box.
+const HOME_CODES=['PL','GB','IE','US','CA','AU','NZ','DE','FR','ES','PT','IT','NL','BE','AT','CH','CZ','SK','HU','RO','BG','HR','SI','LT','LV','EE','FI','SE','NO','DK','GR','CY','UA','TR','IL','IN','PK','PH','VN','TH','CN','JP','KR','SG','MY','ID','BR','MX','AR','CL','CO','ZA','NG','EG','MA','AE','SA'];
+const regionName=(()=>{try{const dn=new Intl.DisplayNames(['en'],{type:'region'});return c=>{try{return dn.of(c)}catch(e){return c}}}catch(e){return c=>c}})();
+function guessHome(){try{const r=new Intl.Locale(navigator.language).maximize().region;if(r)return r}catch(e){}return 'PL'}
+let home=(()=>{try{return localStorage.getItem('nearu-home')||guessHome()}catch(e){return guessHome()}})();
+function setHome(c){home=c;try{localStorage.setItem('nearu-home',c)}catch(e){}}
+// Official "find an embassy" pages where we know them; otherwise a search that lands on the embassy's contact page.
+const FINDERS={US:'https://www.usembassy.gov/',GB:'https://www.gov.uk/world/embassies',CA:'https://travel.gc.ca/assistance/embassies-consulates',AU:'https://www.dfat.gov.au/about-us/our-locations/missions',IE:'https://www.ireland.ie/en/dfa/embassies/',NZ:'https://www.mfat.govt.nz/en/embassies'};
+function embassyLink(d){
+  const homeName=regionName(home),there=d.country||'';
+  if(!there)return {same:false,url:FINDERS[home]||'https://www.google.com/search?q='+encodeURIComponent('Embassy of '+homeName+' contact phone'),label:'Find contact'};
+  if(d.cc&&d.cc===home)return {same:true};
+  const q='Embassy of '+homeName+' in '+there+' contact phone';
+  return {same:false,url:'https://www.google.com/search?q='+encodeURIComponent(q),label:'Embassy of '+homeName+' in '+there,official:FINDERS[home]};
+}
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -216,8 +236,8 @@ function data(city){
   if(!BASE){const k=demoKey(city);return k?DEMO[k]:{...EMPTY,untracked:true}}
   return LIVE[norm(city)]||(offline?{...EMPTY,offline:true}:{...EMPTY,pending:true});
 }
-function state(d){return d.untracked?'untracked':d.notFound?'notFound':d.full?'full':d.offline?'offline':d.pending?'pending':null}
-const STATE={untracked:'Not tracked yet',notFound:'City not found',full:'Can’t add more cities',offline:'Can’t connect',pending:'Checking…'};
+function state(d){return d.badServer?'badServer':d.untracked?'untracked':d.notFound?'notFound':d.full?'full':d.offline?'offline':d.pending?'pending':null}
+const STATE={badServer:'Server needs updating',untracked:'Not tracked yet',notFound:'City not found',full:'Can’t add more cities',offline:'Can’t connect',pending:'Checking…'};
 function ago(t){if(!t)return '';const m=Math.round((Date.now()-new Date(t))/6e4);if(isNaN(m))return '';
   return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 async function sync(){
@@ -228,7 +248,9 @@ async function sync(){
     try{
       const r=await fetch(BASE+'/city?name='+encodeURIComponent(c));
       const d=await r.json().catch(()=>({}));
-      if(r.status===404)LIVE[norm(c)]={...EMPTY,notFound:true};
+      // Only the Nearu server says notFound. Any other 404 means the address in API is wrong or the server is an old version.
+      if(r.status===404&&d.notFound)LIVE[norm(c)]={...EMPTY,notFound:true};
+      else if(r.status===404){LIVE[norm(c)]={...EMPTY,badServer:true}}
       else if(r.status===429)LIVE[norm(c)]={...EMPTY,full:true};
       else if(!r.ok)throw new Error(r.status);
       else{d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));d.emergency=d.emergency||'';LIVE[norm(c)]=d;
@@ -293,6 +315,7 @@ function openDetail(id){
     ${state(d)==='untracked'||state(d)==='notFound'?'':`<div class="checkrow"><span id="checkedLine">${d.checkedAt?'Updated '+ago(d.checkedAt):d.pending?'First check in progress':BASE?'':'Demo data'}</span>
       <button class="checknow" id="checkNow"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Check now</button></div>`}
     ${state(d)?`<div class="calm">${({
+      badServer:`<b>Nearu’s server isn’t answering as expected</b>The address in index.html may be wrong, or the server is still running an old version. Open <span style="user-select:all;color:var(--text)">${esc(BASE)}</span> in your browser. It should show <span style="color:var(--text)">"version": 5</span>. If it doesn’t, run <span style="color:var(--text)">npx wrangler deploy</span> again from the Nearu backend folder.`,
       untracked:`<b>Not tracked in the demo</b>The demo only covers Lisbon, Tokyo and Kraków. Once Nearu is connected to its server, every city is watched.`,
       notFound:`<b>We couldn’t find “${esc(p.city)}”</b>Check the spelling, or try the city’s name in English.`,
       full:`<b>Nearu is watching as many cities as it can</b>The free plan has room for a limited number. Cities nobody opens for two weeks drop off, which frees space.`,
@@ -306,10 +329,13 @@ function openDetail(id){
       <div class="foot"><span>${esc(e.src)} · ${e.ago}</span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Read original ↗</a>`:''}</div>
     </article>`).join(''):`<div class="calm"><b>Nothing notable right now</b>No accidents, outages or alerts reported near ${esc(p.city)}.</div>`}
     <p class="label">If you need help</p>
-    <div class="info">${d.emergency?`<div><span>Emergency number</span><span>${d.emergency}</span></div>`:''}<div><span>Your embassy</span><span>Find contact ↗</span></div></div>
+    <div class="info">${d.emergency?`<div><span>Emergency number</span><span>${d.emergency}</span></div>`:''}${(()=>{const e=embassyLink(d);return e.same?`<div><span>Your embassy</span><span>Not needed, they’re in ${esc(regionName(home))}</span></div>`:
+      `<div><span>Your embassy</span><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)} ↗</a></div>`+(e.official?`<div><span>All embassies</span><a href="${esc(e.official)}" target="_blank" rel="noopener">Official list ↗</a></div>`:'')})()}
+      <label class="home"><span>Your home country</span><select id="homeSel">${HOME_CODES.map(c=>[c,regionName(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>`<option value="${c}"${c===home?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
     <button class="danger" onclick="openForm(${p.id})">Edit ${esc(p.name)}</button>`;
   $('#detailInner').querySelectorAll('.key').forEach(k=>k.onclick=()=>{try{navigator.clipboard.writeText(k.dataset.k)}catch(e){}toast('Copied: '+k.dataset.k)});
   const cb=$('#checkNow');if(cb)cb.onclick=()=>checkNow(p,cb);
+  $('#homeSel').onchange=e=>{setHome(e.target.value);openDetail(p.id)};
   if(!$('#detail').classList.contains('on')){$('#detail').scrollTop=0;openSheet('#detail')}
 }
 
