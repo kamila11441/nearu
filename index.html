@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Nearu">
 <meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1013" media="(prefers-color-scheme: dark)">
 <title>Nearu</title>
@@ -34,6 +39,8 @@
 *:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--text)}
+/* Keep the layout still: room for the scrollbar is always reserved, and the page doesn't rubber-band. */
+html{scrollbar-gutter:stable;overscroll-behavior-y:none}
 body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
 html::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
@@ -41,11 +48,11 @@ html::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
              radial-gradient(35% 30% at 85% 30%,color-mix(in srgb,var(--green) 10%,transparent),transparent 70%);
   animation:drift 30s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(-3%,4%,0) scale(1.05)}}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--glass)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.wrap{max-width:560px;margin:0 auto;padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:560px;margin:0 auto;padding-block:var(--head-h,76px) 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+/* The header is pinned to the top of the screen and never scrolls; the content starts below it. */
+header{position:fixed;top:0;left:0;right:0;padding-top:env(safe-area-inset-top,0px);z-index:5;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   background:var(--glass);border-bottom:.5px solid var(--line);}
 .bar{max-width:560px;margin:0 auto;padding-block:14px 12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;justify-content:space-between}
 .bar small{display:block;font-size:13px;color:var(--text2);letter-spacing:.01em}
@@ -53,11 +60,24 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
 .round{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);
   box-shadow:var(--shadow);transition:transform .4s var(--spring)}
 .round:active{transform:scale(.9)}
+.alerts{display:flex;align-items:center;gap:7px;height:38px;padding:0 10px 0 11px;border-radius:19px;background:var(--card);box-shadow:var(--shadow);transition:transform .4s var(--spring)}
+.alerts:active{transform:scale(.95)}
+.alerts:disabled{opacity:.6}
+.alerts svg{width:17px;height:17px;stroke:var(--text2);stroke-width:2.2;fill:none;stroke-linecap:round;transition:stroke .3s}
+.alerts .sw{position:relative;width:34px;height:20px;border-radius:10px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);transition:background .35s}
+.alerts .sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .45s var(--spring)}
+.alerts .state{font-size:12.5px;font-weight:600;color:var(--text2);width:22px;text-align:left}
+.alerts.on svg{stroke:var(--accent)}
+.alerts.on .sw{background:var(--accent);box-shadow:none}
+.alerts.on .sw i{transform:translateX(14px)}
+.alerts.on .state{color:var(--accent)}
 .round.busy svg{animation:spin 1s linear infinite}
 .round:disabled{opacity:.6;cursor:default}
 .round svg{width:18px;height:18px;stroke:var(--accent);stroke-width:2.2;fill:none;stroke-linecap:round}
 
 .summary{margin:20px 4px 14px;font-size:15px;color:var(--text2)}
+.offline-note{display:flex;align-items:center;gap:8px;margin:16px 0 -6px;padding:10px 14px;border-radius:12px;background:var(--bg2);color:var(--text);font-size:13.5px}
+.offline-note::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--text3);flex:none}
 .list{display:flex;flex-direction:column;gap:12px}
 .card{position:relative;background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-radius:22px;padding:18px 18px 16px;box-shadow:var(--shadow);text-align:left;width:100%;
@@ -76,6 +96,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
   animation:breathe 3.6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(.6);opacity:.35}50%{transform:scale(1.3);opacity:0}}
 .headline{margin-top:10px;font-size:14px;color:var(--text);opacity:.85}
+.tag.earlier{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .tag{display:inline-block;white-space:nowrap;font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
   padding:3px 8px;border-radius:99px;background:var(--bg2);color:var(--text2)}
 .checked{text-align:center;font-size:12.5px;color:var(--text3);margin:22px 0 0}
@@ -106,16 +127,18 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
 
 .event{background:var(--card-solid);border-radius:18px;padding:16px;margin-top:12px;border:.5px solid var(--line);
   animation:rise .7s var(--spring) both}
-.event .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.event .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.event .top .lvl{margin-left:auto}
 .event h3{font-size:16px;font-weight:600;margin-top:8px;letter-spacing:-.01em}
 .event p{font-size:14.5px;color:var(--text2);margin-top:6px}
-.lvl{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;display:flex;align-items:center;gap:6px;
+.lvl{white-space:nowrap;flex:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;display:flex;align-items:center;gap:6px;
   background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .lvl i{width:6px;height:6px;border-radius:50%;background:var(--c)}
 .why{margin-top:10px;font-size:13px;color:var(--text2);display:flex;gap:6px}
 .where{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:500;color:var(--text2)}
 .where svg{width:13px;height:13px;flex:none;stroke:currentColor;stroke-width:2.2;fill:none}
 .where.far{color:var(--green)}
+.where.unknown{color:var(--text3);font-weight:400}
 .est{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .est div{background:var(--bg2);border-radius:11px;padding:8px 10px;min-width:0}
 .est span{display:block;font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--text2)}
@@ -124,6 +147,47 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
 .meter{grid-column:1/-1;height:5px;border-radius:3px;background:var(--bg2);overflow:hidden;padding:0!important}
 .meter i{display:block;height:100%;border-radius:3px;background:var(--c);min-width:4px;transition:width .8s var(--spring)}
 .others .o{font-size:12.5px;color:var(--text2)}
+.key.en b{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--accent);margin-right:2px}
+.others .kw{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.others .kw span{font-size:11.5px;padding:2px 7px;border-radius:7px;background:var(--bg2);color:var(--text2)}
+.others .row{display:flex;flex-direction:column;gap:3px;padding:12px 16px}
+.others .row+.row{border-top:.5px solid var(--line)}
+.others .row{align-items:flex-start;text-align:left}
+.others .row a{display:block;padding:0;color:var(--text);text-decoration:none;background:none}
+.others .row a:hover{background:none}
+.others .row a:hover .t{text-decoration:underline}
+.others .acts{display:flex;align-items:center;gap:10px;margin-top:2px}
+.tr{font-size:12.5px;font-weight:600;color:var(--accent);padding:3px 0}
+.tr:disabled{opacity:.6}
+.timeline{margin-top:12px;border-radius:12px;background:var(--bg2);padding:10px 13px}
+.timeline summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent);list-style:none}
+.timeline summary::-webkit-details-marker{display:none}
+.timeline summary::before{content:"▸ ";display:inline-block;transition:transform .3s}
+.timeline[open] summary::before{transform:rotate(90deg)}
+.timeline ol{list-style:none;margin:10px 0 2px;padding:0 0 0 12px;border-left:2px solid color-mix(in srgb,var(--accent) 35%,transparent);display:flex;flex-direction:column;gap:10px}
+.timeline li{position:relative;display:flex;flex-direction:column;gap:2px}
+.timeline li::before{content:"";position:absolute;left:-17px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.timeline li:not(:first-child)::before{background:var(--card-solid);box-shadow:inset 0 0 0 2px var(--accent)}
+.timeline a{font-size:14px;color:var(--text);text-decoration:none;line-height:1.35}
+.timeline a:hover{text-decoration:underline}
+.timeline span{font-size:12px;color:var(--text3)}
+.hiddenlist{margin-top:18px}
+.hiddenlist summary{cursor:pointer;font-size:13px;color:var(--text2);padding:4px}
+.hiddenlist .o{color:var(--text3)}
+.tag.mine{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--text)}
+.markbar{display:flex;gap:14px;margin-top:10px;padding-top:10px;border-top:.5px solid var(--line)}
+.markbar button,.mk-rel,.mk-nrel,.mk-hrel,.mk-hundo{font-size:12.5px;font-weight:600;color:var(--text2)}
+.markbar button:hover,.mk-rel:hover,.mk-nrel:hover,.mk-hrel:hover,.mk-hundo:hover{color:var(--accent)}
+.mk-rel{color:var(--accent)}
+.markpanel{margin-top:10px;padding:12px;border-radius:12px;background:var(--bg2)}
+.mp-l{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text2);margin:2px 0 6px}
+.mp-l+.chips+.mp-l{margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 10px;border-radius:99px;background:var(--card-solid);border:.5px solid var(--line);color:var(--text)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.chip.on{background:var(--accent);color:#fff;border-color:transparent}
+.chip.on i{background:#fff}
+.mk-irr{margin-top:12px;font-size:13px;font-weight:600;color:var(--red)}
 .impact{margin-top:12px;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:14px;line-height:1.45;color:var(--text)}
 .impact b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
 .others{background:var(--card-solid);border-radius:18px;margin-top:10px;border:.5px solid var(--line);overflow:hidden}
@@ -174,6 +238,18 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
 .primary:active{transform:scale(.97)}
 .primary:disabled{opacity:.4}
 .danger{width:100%;margin-top:12px;padding:13px;color:var(--red);font-size:15px}
+.card.off{opacity:.6}
+.card.off .name{color:var(--text2)}
+.tag.ahead{margin-left:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.aheadnote{margin-top:14px;padding:11px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text);font-size:14px}
+.coverage{display:block;margin:10px auto 0;font-size:13px;color:var(--accent);padding:8px 12px;border-radius:10px}
+.coverage:hover{background:var(--bg2)}
+.cov-note{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+.cov-search{width:100%;margin-top:16px;padding:11px 14px;border-radius:12px;border:.5px solid var(--line);background:var(--card-solid);font:inherit;color:var(--text)}
+.cov-list{background:var(--card-solid);border-radius:16px;margin-top:10px;border:.5px solid var(--line);overflow:hidden}
+.cov-list div{display:flex;justify-content:space-between;gap:12px;padding:11px 16px;font-size:14.5px}
+.cov-list div+div{border-top:.5px solid var(--line)}
+.cov-list span:last-child{color:var(--text2);text-align:right}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;
   background:var(--card-solid);box-shadow:var(--shadow);padding:11px 18px;border-radius:99px;font-size:14px;z-index:20;
   transition:transform .6s var(--spring),opacity .4s}
@@ -186,19 +262,22 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;backdrop-filte
   <div><small id="today"></small><h1>Nearu</h1></div>
   <div style="display:flex;gap:10px">
     <button class="round" id="refreshAll" aria-label="Check all cities now"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
-    <button class="round" id="bell" aria-label="Alerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+    <button class="alerts" id="bell" role="switch" aria-checked="false" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="sw"><i></i></span><span class="state">Off</span></button>
     <button class="round" id="add" aria-label="Add person"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
 </div></header>
 
 <main class="wrap">
+  <p class="offline-note" id="offlineNote" hidden></p>
   <p class="summary" id="summary"></p>
   <div class="list" id="list"></div>
   <p class="checked" id="checked"></p>
+  <button class="coverage" id="coverageBtn">Where Nearu reads local news ›</button>
 </main>
 
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="detail"><div class="inner" id="detailInner"></div></section>
+<section class="sheet" id="coverage"><div class="inner" id="coverageInner"></div></section>
 <section class="sheet" id="form"><div class="inner" id="formInner"></div></section>
 <div class="toast" id="toast"></div>
 
@@ -212,23 +291,25 @@ const API='https://nearu.kamila11441.workers.dev';
 
 // Demo data, used only while API is empty
 const DEMO={
-  'Lisbon':{country:'Portugal',cc:'PT',tz:'Europe/Lisbon',temp:17,sky:'Partly cloudy',emergency:'112',events:[
+  'Lisbon':{hiddenCount:2,hidden:[{title:'Benfica storm past Porto to top the league',src:'Record',why:'Looks like sport, business or culture (“league”)',time:new Date(Date.now()-2*36e5).toISOString()},{title:'Ten years ago: the great Lisbon flood',src:'Observador',why:'A look back, not current news (“years ago”)',time:new Date(Date.now()-5*36e5).toISOString()}],country:'Portugal',cc:'PT',tz:'Europe/Lisbon',temp:17,sky:'Partly cloudy',emergency:'112',events:[
     {level:'medium',type:'Transport',title:'Metro strike on the green line',summary:'Workers on the Lisbon Metro green line plan a partial strike tomorrow morning. Buses will run extra services along the route.',why:'City-wide transport · confirmed by operator',where:'Lisbon',scope:'city',severity:'moderate',reach:'several districts',chance:'possible',chancePct:18,impact:'If she takes the metro tomorrow morning, getting around may take longer. A late reply could just mean she’s on a bus.',keys:['greve metro Lisboa','linha verde'],src:'Público',ago:'40 min ago'},
-    {level:'low',type:'Weather',title:'Light rain expected this evening',summary:'Showers are forecast after 7 pm with mild wind. No warnings have been issued.',why:'Routine forecast · official source',impact:'Nothing to worry about. At most a wet walk home.',keys:['IPMA chuva'],src:'IPMA',ago:'2 h ago'}]},
-  'Tokyo':{others:[{title:'Shinkansen briefly paused for track checks after tremor',src:'NHK',type:'Transport'},{title:'Strong winds expected along the coast tonight',original:'今夜、沿岸部で強風の見込み',src:'JMA',type:'Weather'}],country:'Japan',cc:'JP',tz:'Asia/Tokyo',temp:11,sky:'Clear',emergency:'110 / 119',events:[
-    {level:'high',type:'Earthquake',title:'Magnitude 5.1 earthquake off the coast',summary:'A moderate earthquake was felt across eastern Tokyo. Some trains paused briefly for safety checks; no tsunami warning was issued.',why:'Felt across the city · Japan Meteorological Agency',where:'Off the coast of Chiba',km:60,scope:'region',severity:'moderate',reach:'whole region',chance:'likely',chancePct:45,impact:'Trains may run a little late, and phone networks are often busy right after a quake, so messages can take a while.',keys:['地震 東京','JMA earthquake'],src:'JMA',ago:'25 min ago'},
-    {level:'medium',type:'Power',title:'Power cut in parts of Setagaya',summary:'Around 3,000 homes lost power for about an hour. Supply has mostly been restored.',why:'One district · confirmed by TEPCO',where:'Setagaya',scope:'city',severity:'moderate',reach:'one neighbourhood',affectedCount:3000,affectedUnit:'homes',chance:'very-unlikely',chancePct:0.5,impact:'If she lives in Setagaya, her phone may have run low while the power was out, so replies could be slow.',keys:['停電 世田谷','TEPCO outage'],src:'TEPCO',ago:'1 h ago'}]},
+    {level:'low',type:'Weather',title:'Light rain expected this evening',summary:'Showers are forecast after 7 pm with mild wind. No warnings have been issued.',why:'Routine forecast · official source',impact:'Nothing to worry about. At most a wet walk home.',keys:['IPMA chuva'],src:'IPMA',ago:'2 h ago'},{level:'medium',type:'Transport',earlier:true,firstSeen:new Date(Date.now()-9*36e5).toISOString(),title:'Ferry crossings to Barreiro reduced this morning',where:'Lisbon',scope:'city',severity:'moderate',reach:'several districts',chance:'unlikely',chancePct:6,summary:'Fewer ferries ran across the Tagus during the morning rush because of a crew shortage.',why:'One route · confirmed by operator',impact:'If she crosses the river, the trip may have taken longer this morning.',keys:['Transtejo barcos','Barreiro'],src:'RTP',ago:'9 h ago'}]},
+  'Tokyo':{others:[{title:'Shinkansen briefly paused for track checks after tremor',original:'地震で新幹線が一時運転見合わせ',src:'NHK',type:'Transport',foreign:true,lang:'ja',keysEn:['bullet train','earthquake','delay']},{title:'渋谷駅周辺で停電、信号機に影響',src:'NHK',type:'Power',foreign:true,lang:'ja',keysEn:['power outage','Shibuya','traffic lights']},{title:'Strong winds expected along the coast tonight',original:'今夜、沿岸部で強風の見込み',src:'JMA',type:'Weather',foreign:true,lang:'ja',keysEn:['strong wind','coast']}],country:'Japan',cc:'JP',tz:'Asia/Tokyo',temp:11,sky:'Clear',emergency:'110 / 119',events:[
+    {level:'high',type:'Earthquake',title:'Magnitude 5.1 earthquake off the coast',summary:'A moderate earthquake was felt across eastern Tokyo. Some trains paused briefly for safety checks; no tsunami warning was issued.',why:'Felt across the city · Japan Meteorological Agency',where:'Off the coast of Chiba',km:60,scope:'region',severity:'moderate',reach:'whole region',chance:'likely',chancePct:45,impact:'Trains may run a little late, and phone networks are often busy right after a quake, so messages can take a while.',keys:['地震 東京'],keysEn:['earthquake','Tokyo','trains'],updates:2,firstSeen:new Date(Date.now()-3*36e5).toISOString(),articles:[{title:'Trains resume on all JR lines after quake checks',src:'NHK',time:new Date(Date.now()-20*6e4).toISOString()},{title:'No tsunami warning after M5.1 quake off Chiba',src:'JMA',time:new Date(Date.now()-50*6e4).toISOString()},{title:'Strong shaking felt across eastern Tokyo',src:'Kyodo',time:new Date(Date.now()-3*36e5).toISOString()}],src:'JMA',ago:'25 min ago'},
+    {level:'medium',type:'Power',title:'Power cut in parts of Setagaya',summary:'Around 3,000 homes lost power for about an hour. Supply has mostly been restored.',why:'One district · confirmed by TEPCO',where:'Setagaya',scope:'city',severity:'moderate',reach:'one neighbourhood',affectedCount:3000,affectedUnit:'homes',chance:'very-unlikely',chancePct:0.5,impact:'If she lives in Setagaya, her phone may have run low while the power was out, so replies could be slow.',keys:['停電 世田谷'],keysEn:['power outage','Setagaya'],src:'TEPCO',ago:'1 h ago'}]},
   'Kraków':{country:'Poland',cc:'PL',tz:'Europe/Warsaw',temp:4,sky:'Foggy',emergency:'112',events:[{level:'low',type:'Weather',title:'Flooding closes mountain roads in the Bieszczady',where:'Ustrzyki Dolne',km:230,scope:'country',severity:'moderate',reach:'several districts',chance:'very-unlikely',chancePct:0.2,summary:'Heavy rain closed several roads in the far south-east. Crews expect to reopen them tomorrow.',why:'Far from Kraków · regional roads only',impact:'This is about 230 km away. Daily life in Kraków isn’t affected, unless he was planning a trip to the mountains.',keys:['powódź Bieszczady','zamknięte drogi'],src:'TVN24',ago:'3 h ago'}]}
 };
 
 let people=load()||[
   {id:1,name:'Mum',city:'Lisbon',mode:'trip',start:'2026-11-26',end:'2026-12-04',pre:false},
   {id:2,name:'Ola',city:'Tokyo',mode:'lives',pre:false},
-  {id:3,name:'Grandpa',city:'Kraków',mode:'lives',pre:false}
+  {id:3,name:'Grandpa',city:'Kraków',mode:'lives',pre:false},
+  {id:4,name:'Kasia',city:'Rome',mode:'trip',start:'2026-11-12',end:'2026-11-20',pre:false},
+  {id:5,name:'Tom',city:'Barcelona',mode:'trip',start:'2026-12-12',end:'2026-12-16',pre:false}
 ];
-let alertsOn=false;
 function load(){try{return JSON.parse(localStorage.getItem('nearyou'))}catch(e){return null}}
-function save(){try{localStorage.setItem('nearyou',JSON.stringify(people))}catch(e){}}
+// Saves on this device, and tells the server about the change if notifications are on (trip dates included).
+function save(){try{localStorage.setItem('nearyou',JSON.stringify(people))}catch(e){}pushSyncSoon()}
 
 // Your home country decides which embassy to look up. Guessed from the browser language, changeable in any city's help box.
 const HOME_CODES=['PL','GB','IE','US','CA','AU','NZ','DE','FR','ES','PT','IT','NL','BE','AT','CH','CZ','SK','HU','RO','BG','HR','SI','LT','LV','EE','FI','SE','NO','DK','GR','CY','UA','TR','IL','IN','PK','PH','VN','TH','CN','JP','KR','SG','MY','ID','BR','MX','AR','CL','CO','ZA','NG','EG','MA','AE','SA'];
@@ -251,10 +332,87 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const norm=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const BASE=API.trim().replace(/\/+$/,'');
 let LIVE={}, checkedAt=null, offline=false, pollTimer=null;
+
+// ---------- offline ----------
+// The last results are saved on this device, so Nearu opens with them when there's no internet.
+let savedAt=null;
+(()=>{try{const c=JSON.parse(localStorage.getItem('nearu-results')||'null');if(c&&c.live){LIVE=c.live;savedAt=c.at;checkedAt=c.checkedAt||null}}catch(e){}})();
+function saveResults(){
+  savedAt=Date.now();
+  // Keep only what the app shows, so the copy stays small.
+  const slim=Object.fromEntries(Object.entries(LIVE).filter(([,d])=>d&&d.city).map(([k,d])=>[k,{...d,diag:undefined}]));
+  try{localStorage.setItem('nearu-results',JSON.stringify({at:savedAt,checkedAt,live:slim}))}catch(e){}
+}
+const isOffline=()=>navigator.onLine===false||offline;
+addEventListener('online',()=>{offline=false;render();sync()});
+addEventListener('offline',()=>{offline=true;render()});
+// The background helper keeps a copy of the app itself, so it opens without internet too.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+function api(path,opt={}){
+  const headers={...(opt.headers||{})};if(opt.body)headers['content-type']='application/json';
+  return fetch(BASE+path,{...opt,headers});
+}
+
+// ---------- trip dates ----------
+// active: they're there now · ahead: trip starts within a week and "watch the week before" is on (no notifications)
+// upcoming: not watching yet · ended: the trip is over, so Nearu stops checking and notifying.
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function tripState(p){
+  const t=todayStr();
+  if(p.mode==='lives')return 'active';
+  if(p.start&&t<p.start)return p.mode==='trip'&&p.pre&&t>=addDays(p.start,-7)?'ahead':'upcoming';
+  if(p.mode==='trip'&&p.end&&t>p.end)return 'ended';
+  return 'active';
+}
+const watching=p=>['active','ahead'].includes(tripState(p));
+const watchedCities=()=>[...new Map(people.filter(watching).map(p=>[norm(p.city),p.city.trim()])).values()];
 function demoKey(city){return Object.keys(DEMO).find(k=>norm(k)===norm(city))}
 // With a server, every city is watched. In demo mode only the demo cities are.
 function tracked(city){return BASE?true:!!demoKey(city)}
 const EMPTY={tz:null,temp:null,sky:'',emergency:'',events:[]};
+// ---------- your own marks ----------
+// You can mark any story relevant or not relevant, and change its rating or type. Marks are kept on this device
+// for 7 days and applied every time that story shows up again (matched by its link or headline).
+const MARK_DAYS=7, TYPES=['Transport','Power','Weather','Earthquake','Fire','Accident','Safety','Health','Other'];
+let MARKS=(()=>{try{return JSON.parse(localStorage.getItem('nearu-marks')||'{}')}catch(e){return {}}})();
+(()=>{const cut=Date.now()-MARK_DAYS*864e5;for(const k of Object.keys(MARKS))if(MARKS[k].at<cut)delete MARKS[k]})();
+const storyKey=x=>(x.url||'')||('t:'+norm(x.title||''));
+const markOf=x=>MARKS[storyKey(x)]||(x.url&&MARKS['t:'+norm(x.title||'')])||null;
+function setMark(x,m,city){
+  const k=storyKey(x);if(m)MARKS[k]={...(MARKS[k]||{}),...m,at:Date.now()};else delete MARKS[k];
+  try{localStorage.setItem('nearu-marks',JSON.stringify(MARKS))}catch(e){}
+  // Also tell the server, so it follows the story (or hides similar ones) when it checks the news.
+  if(BASE&&city){
+    const cur=MARKS[k]||{},action=!m?'clear':cur.state==='irrelevant'?'irrelevant':'relevant';
+    const story={key:k,title:x.title,url:x.url||'',keysEn:x.keysEn||[],level:cur.level||x.level||'medium',type:cur.type||x.type||'Other'};
+    api('/mark',{method:'POST',body:JSON.stringify({city,story,action})}).catch(()=>{});
+  }
+}
+// Turns the server's results into what you see, with your marks applied.
+function view(city){
+  const d=data(city);
+  if(!d||!d.events)return d;
+  const events=[],hidden=[...(d.hidden||[])],others=[];
+  for(const e of d.events){
+    const m=markOf(e);
+    if(m&&m.state==='irrelevant'){hidden.unshift({...e,why:'You marked it not relevant',marked:true});continue}
+    events.push(m?{...e,level:m.level||e.level,type:m.type||e.type,marked:true}:e);
+  }
+  const promote=(x,from)=>{const m=markOf(x);return {level:m.level||'medium',type:m.type||x.type||'Other',title:x.title,summary:x.original?`Original headline: ${x.original}`:'',
+    why:'Marked relevant by you',src:x.src,url:x.url,time:x.time,ago:x.time?ago(x.time):'',keysEn:x.keysEn||[],keys:[],marked:true,promotedFrom:from}};
+  for(const o of d.others||[]){const m=markOf(o);
+    if(m&&m.state==='relevant')events.push(promote(o,'others'));
+    else if(m&&m.state==='irrelevant')hidden.unshift({...o,why:'You marked it not relevant',marked:true});
+    else others.push(o)}
+  const stillHidden=[];
+  for(const h of hidden){const m=markOf(h);if(m&&m.state==='relevant'&&!h.marked)events.push(promote(h,'hidden'));else stillHidden.push(h)}
+  const order={high:0,medium:1,low:2};events.sort((a,b)=>order[a.level]-order[b.level]);
+  const extra=stillHidden.length-(d.hidden||[]).length;
+  return {...d,events,others,hidden:stillHidden,hiddenCount:Math.max(0,(d.hiddenCount||0)+extra)};
+}
+
 function data(city){
   if(!BASE){const k=demoKey(city);return k?DEMO[k]:{...EMPTY,untracked:true}}
   return LIVE[norm(city)]||(offline?{...EMPTY,offline:true}:{...EMPTY,pending:true});
@@ -265,13 +423,14 @@ function ago(t){if(!t)return '';const m=Math.round((Date.now()-new Date(t))/6e4)
   return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 async function sync(){
   if(!BASE)return;
-  const cities=[...new Set(people.map(p=>p.city.trim()))];
-  let failed=0;checkedAt=null;
+  const cities=watchedCities();
+  let failed=0;const prevChecked=checkedAt;checkedAt=null;
   await Promise.all(cities.map(async c=>{
     try{
-      const r=await fetch(BASE+'/city?name='+encodeURIComponent(c));
+      const r=await api('/city?name='+encodeURIComponent(c));
       const d=await r.json().catch(()=>({}));
       // Only the Nearu server says notFound. Any other 404 means the address in API is wrong or the server is an old version.
+      if(r.status===403){LIVE[norm(c)]={...EMPTY,badServer:true};return}
       if(r.status===404&&d.notFound)LIVE[norm(c)]={...EMPTY,notFound:true};
       else if(r.status===404){LIVE[norm(c)]={...EMPTY,badServer:true}}
       else if(r.status===429)LIVE[norm(c)]={...EMPTY,full:true};
@@ -281,7 +440,8 @@ async function sync(){
     }catch(e){failed++}
   }));
   offline=cities.length>0&&failed===cities.length;
-  if(failed)toast(offline?'Can’t reach Nearu’s server. Check the address in index.html.':'Some cities couldn’t update. Trying again soon.');
+  if(offline)checkedAt=prevChecked;else saveResults();
+  if(failed&&!(offline&&savedAt))toast(offline?(navigator.onLine===false?'You’re offline.':'Can’t reach Nearu’s server. Check the address in index.html.'):'Some cities couldn’t update. Trying again soon.');
   render();
   // A new city takes a minute or two for its first check, so look again soon.
   clearTimeout(pollTimer);
@@ -291,13 +451,17 @@ async function sync(){
 const CHANCE={'very-unlikely':['Very unlikely','var(--green)'],unlikely:['Unlikely','var(--green)'],possible:['Possible','var(--amber)'],likely:['Likely','var(--red)']};
 const fmtN=n=>n>=1e6?(Math.round(n/1e5)/10)+' million':n>=1e3?Math.round(n).toLocaleString('en'):String(n);
 function estimate(e,p){
-  if(!e.severity&&!e.reach&&!e.chance)return '';
-  const sev=e.severity?e.severity[0].toUpperCase()+e.severity.slice(1):'–';
-  const aff=e.affectedCount?`About ${fmtN(e.affectedCount)} ${e.affectedUnit||'people'}`:(e.reach?e.reach[0].toUpperCase()+e.reach.slice(1):'Unknown');
+  // Every card shows the same three boxes. When a detail is missing, it falls back to the card's overall rating.
+  const FROM_LEVEL={high:['serious','possible',25],medium:['moderate','unlikely',5],low:['minor','very-unlikely',0.5]}[e.level]||['minor','very-unlikely',0.5];
+  const guessed=!e.chance;
+  if(guessed)e={...e,chance:FROM_LEVEL[1],chancePct:FROM_LEVEL[2]};
+  const sevKey=e.severity||FROM_LEVEL[0];
+  const sev=sevKey[0].toUpperCase()+sevKey.slice(1);
+  const aff=e.affectedCount?`About ${fmtN(e.affectedCount)} ${e.affectedUnit||'people'}`:(e.reach?e.reach[0].toUpperCase()+e.reach.slice(1):'Not stated');
   const affSub=e.affectedCount&&e.reach?e.reach:'';
   const c=CHANCE[e.chance]||['–','var(--text3)'];
   const pct=e.chancePct;
-  const odds=pct==null?'':pct<0.1?'under 1 in 1,000':pct<50?`about 1 in ${fmtN(Math.round(100/pct))}`:`about ${Math.round(pct)}%`;
+  const odds=guessed?'rough guess':pct==null?'':pct<0.1?'under 1 in 1,000':pct<50?`about 1 in ${fmtN(Math.round(100/pct))}`:`about ${Math.round(pct)}%`;
   return `<div class="est"><div><span>Threat</span><b>${esc(sev)}</b></div>
     <div><span>Affected</span><b>${esc(aff)}</b>${affSub?`<small>${esc(affSub)}</small>`:''}</div>
     <div><span>For ${esc(p.name)}</span><b style="color:${c[1]}">${c[0]}</b>${odds?`<small>${odds}</small>`:''}</div>
@@ -311,47 +475,119 @@ function whereLine(e,p){
   else if(e.km!=null)txt=`${e.where} · about ${e.km} km from ${city}`;
   else if(e.scope==='city')txt=`In ${e.where&&norm(e.where)!==norm(city)?e.where+', '+city:city}`;
   else if(e.where)txt=e.scope==='country'?`${e.where} · elsewhere in ${data(p.city).country||'the country'}`:e.where;
-  if(!txt)return '';
+  if(!txt)return `<div class="where unknown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Exact location not stated</div>`;
   const far=(e.km!=null&&e.km>150)||e.scope==='country';
   return `<div class="where${far?' far':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${esc(txt)}</div>`;
 }
+// Countries where Nearu also searches news in the local language (kept in step with the backend's local.js).
+const COVERAGE=[["US", "en"], ["GB", "en"], ["IE", "en"], ["CA", "en"], ["AU", "en"], ["NZ", "en"], ["ZA", "en"], ["SG", "en"], ["PH", "en"], ["NG", "en"], ["KE", "en"], ["MT", "en"], ["IL", "he"], ["EG", "ar"], ["SA", "ar"], ["AE", "ar"], ["LB", "ar"], ["JO", "ar"], ["QA", "ar"], ["KW", "ar"], ["MA", "fr"], ["TN", "fr"], ["TR", "tr"], ["PL", "pl"], ["PT", "pt"], ["ES", "es"], ["DE", "de"], ["AT", "de"], ["CH", "de"], ["FR", "fr"], ["BE", "fr"], ["LU", "fr"], ["IT", "it"], ["NL", "nl"], ["CZ", "cs"], ["GR", "el"], ["CY", "el"], ["SE", "sv"], ["DK", "da"], ["NO", "no"], ["FI", "fi"], ["HU", "hu"], ["RO", "ro"], ["UA", "uk"], ["RU", "ru"], ["BR", "pt"], ["MX", "es"], ["AR", "es"], ["CL", "es"], ["CO", "es"], ["PE", "es"], ["JP", "ja"], ["KR", "ko"], ["CN", "zh"], ["TW", "zh-TW"], ["HK", "zh-TW"], ["TH", "th"], ["VN", "vi"], ["ID", "id"], ["IN", "hi"]];
+const langName=(()=>{try{const dn=new Intl.DisplayNames(['en'],{type:'language'});return l=>{try{return l==='zh-TW'?'Chinese (traditional)':l==='zh'?'Chinese (simplified)':dn.of(l)}catch(e){return l}}}catch(e){return l=>l}})();
+function openCoverage(){
+  const rows=COVERAGE.map(([c,l])=>({c,name:regionName(c),lang:langName(l),en:l==='en'})).sort((a,b)=>a.name.localeCompare(b.name));
+  const local=rows.filter(r=>!r.en),english=rows.filter(r=>r.en);
+  const list=(rs,id)=>`<div class="cov-list" id="${id}">${rs.map(r=>`<div data-q="${esc((r.name+' '+r.lang).toLowerCase())}"><span>${esc(r.name)}</span><span>${esc(r.lang)}</span></div>`).join('')}</div>`;
+  $('#coverageInner').innerHTML=`<div class="grab"></div><button class="close" onclick="closeAll()">✕</button>
+    <h2>Where Nearu reads local news</h2>
+    <p class="cov-note">Any city in the world works. Everywhere, Nearu reads international news in English, GDELT’s translated world news, earthquakes and disaster alerts. In these ${rows.length} countries it also searches local news in the local language, using the city’s local name, and translates what it finds.</p>
+    <input class="cov-search" id="covSearch" type="search" placeholder="Search countries" aria-label="Search countries">
+    <p class="label">Local language · ${local.length} countries</p>${list(local,'covLocal')}
+    <p class="label">English-language news · ${english.length} countries</p>${list(english,'covEn')}`;
+  $('#covSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#coverageInner .cov-list div').forEach(d=>d.hidden=q&&!d.dataset.q.includes(q))};
+  $('#coverage').scrollTop=0;openSheet('#coverage');
+}
+$('#coverageBtn').onclick=openCoverage;
+// "Translate" on a foreign headline: asks Nearu's server, which uses Cloudflare's translation model.
+async function translateRow(btn,o){
+  if(!BASE){toast('Translation works once Nearu is connected to its server.');return}
+  btn.disabled=true;btn.textContent='Translating…';
+  try{
+    const r=await api('/translate',{method:'POST',body:JSON.stringify({text:o.title,from:o.lang})});
+    const j=await r.json();if(!r.ok||!j.text)throw new Error();
+    const t=$('#ot'+btn.dataset.i);o.original=o.title;o.title=j.text;t.textContent=j.text;
+    t.closest('.row').querySelector('a').insertAdjacentHTML('afterend',`<span class="o">${esc(o.original)}</span>`);btn.remove();
+  }catch(e){btn.disabled=false;btn.textContent='Translate';toast('Couldn’t translate that right now. Try again in a moment.')}
+}
 // Fetch fresh news for one city right away, instead of waiting for the next scheduled check.
+// One check for one city, used by both "Check now" and "Refresh all", so they behave the same.
+// Returns what happened: updated, cooldown (checked minutes ago), limit (daily cap), notFound, full, or error.
+async function checkCity(city){
+  city=city.trim();
+  if(!BASE){
+    await new Promise(r=>setTimeout(r,900));
+    const k=demoKey(city);if(k)DEMO[k].checkedAt=new Date().toISOString();
+    return {state:k?'updated':'notTracked',events:k?DEMO[k].events.length:0};
+  }
+  try{
+    const r=await api('/check?name='+encodeURIComponent(city),{method:'POST'});
+    const d=await r.json().catch(()=>({}));
+    if(d.notFound){LIVE[norm(city)]={...EMPTY,notFound:true};return {state:'notFound'}}
+    if(d.full){LIVE[norm(city)]={...EMPTY,full:true};return {state:'full'}}
+    if(!r.ok&&r.status!==429)return {state:'error'};
+    if(d.city){d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));LIVE[norm(city)]=d;offline=false}
+    if(r.status===429)return d.limit?{state:'limit',events:(d.events||[]).length}:{state:'cooldown',wait:d.wait,events:(d.events||[]).length};
+    saveResults();
+    return {state:'updated',events:(d.events||[]).length};
+  }catch(e){if(navigator.onLine===false)offline=true;return {state:'error'}}
+}
+// The "Last checked" line shows the oldest check among your cities.
+function recomputeChecked(){
+  const times=Object.values(LIVE).map(d=>d.checkedAt).filter(Boolean).sort();
+  checkedAt=times[0]||checkedAt;
+}
+function resultText(city,r){
+  const n=r.events||0,upd=n?`${n} update${n>1?'s':''}`:'All quiet';
+  return {updated:`Checked ${city}. ${upd}.`,cooldown:`${city} was checked ${!r.wait?'just now':r.wait+' min ago'}. Showing the latest.`,
+    limit:`Daily check limit reached. Showing ${city}’s latest. Updates still run on schedule.`,notFound:`Couldn’t find “${city}”. Check the spelling.`,
+    full:'Nearu is watching as many cities as it can right now.',notTracked:`${city} isn’t in the demo.`,error:isOffline()?`You’re offline. Showing ${city}’s last results.`:`Couldn’t check ${city} right now. Try again in a moment.`}[r.state];
+}
+function refreshOpenDetail(){const id=$('#detail').classList.contains('on')&&$('#detail').dataset.id;if(id)openDetail(+id)}
+
 async function checkNow(p,btn){
   btn.disabled=true;btn.classList.add('busy');btn.lastChild.textContent='Checking…';$('#checkedLine').textContent='Looking for news and alerts…';
-  try{
-    if(!BASE){await new Promise(r=>setTimeout(r,1400));const k=demoKey(p.city);if(k)DEMO[k].checkedAt=new Date().toISOString();toast('Checked '+p.city+'. Nothing new.')}
-    else{
-      const r=await fetch(BASE+'/check?name='+encodeURIComponent(p.city.trim()),{method:'POST'});
-      const d=await r.json().catch(()=>({}));
-      if(r.status===429&&d.wait)toast(`${p.city} was checked ${d.wait<1?'just now':d.wait+' min ago'}. Showing the latest.`);
-      else if(r.status===429)toast('Too many checks today. Updates still run every 30 minutes.');
-      else if(!r.ok)throw new Error(r.status);
-      if(d.city){d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));LIVE[norm(p.city)]=d;offline=false;
-        if(r.ok)toast(d.events.length?`Checked ${p.city}. ${d.events.length} update${d.events.length>1?'s':''}.`:`Checked ${p.city}. All quiet.`)}
-    }
-  }catch(e){toast('Couldn’t check right now. Try again in a moment.')}
-  render();openDetail(p.id);
+  const r=await checkCity(p.city);
+  recomputeChecked();render();openDetail(p.id);toast(resultText(p.city,r));
 }
-function topLevel(city){const e=data(city).events;return ['high','medium','low'].find(l=>e.some(x=>x.level===l))}
+function topLevel(city){const e=(view(city).events||[]);return ['high','medium','low'].find(l=>e.some(x=>x.level===l))}
 function localTime(tz){if(!tz)return '';try{return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZone:tz})}catch(e){return ''}}
 function fmt(d){return d?new Date(d).toLocaleDateString([], {day:'numeric',month:'short'}):''}
 function span(p){if(p.mode==='lives')return 'Lives there';if(p.mode==='open')return 'Since '+fmt(p.start);return fmt(p.start)+' – '+fmt(p.end)}
 
 function render(){
   $('#today').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
-  const n=people.filter(p=>topLevel(p.city)==='high'||topLevel(p.city)==='medium').length;
-  $('#summary').textContent=people.length?(n?`${n} of your people ${n>1?'have':'has'} something worth a look nearby.`:'All quiet where your people are.'):'Add someone to start watching their city.';
+  const away=people.filter(watching);
+  const n=away.filter(p=>topLevel(p.city)==='high'||topLevel(p.city)==='medium').length;
+  $('#summary').textContent=!people.length?'Add someone to start watching their city.':!away.length?'No one is away right now.'
+    :n?`${n} of your people ${n>1?'have':'has'} something worth a look nearby.`:'All quiet where your people are.';
   $('#list').innerHTML=people.map((p,i)=>{
-    const d=data(p.city),st=state(d),t=topLevel(p.city),c=st?'var(--text3)':t?C[t]:'var(--green)';
+    const ts=tripState(p),off=ts==='ended'||ts==='upcoming';
+    const d=off?{...EMPTY}:view(p.city),st=off?null:state(d),t=off?null:topLevel(p.city),c=off||st?'var(--text3)':t?C[t]:'var(--green)';
+    const label=ts==='ended'?'Trip ended':ts==='upcoming'?'Starts '+fmt(p.start):st?STATE[st]:t?LBL[t]:'All quiet';
     const first=d.events.slice().sort((a,b)=>['high','medium','low'].indexOf(a.level)-['high','medium','low'].indexOf(b.level))[0];
-    return `<button class="card" style="animation-delay:${i*70}ms" data-id="${p.id}">
+    return `<button class="card${off?' off':''}" style="animation-delay:${i*70}ms" data-id="${p.id}">
       <div class="row"><div><div class="name">${esc(p.name)}</div><div class="city">${esc(p.city)}</div></div>
-      <div class="status" style="--c:${c}">${st?STATE[st]:t?LBL[t]:'All quiet'}<span class="dot${st&&st!=='pending'?' still':''}"></span></div></div>
+      <div class="status" style="--c:${c}">${label}<span class="dot${off||(st&&st!=='pending')?' still':''}"></span></div></div>
       ${first&&first.level!=='low'?`<div class="headline">${esc(first.title)}</div>`:''}
-      <div class="meta">${d.tz?`<span>🕒 ${localTime(d.tz)}</span>`:''}${d.temp!=null?`<span>${d.temp}° ${d.sky}</span>`:''}<span class="tag">${span(p)}</span></div>
+      <div class="meta">${d.tz?`<span>🕒 ${localTime(d.tz)}</span>`:''}${d.temp!=null?`<span>${d.temp}° ${d.sky}</span>`:''}<span class="tag">${span(p)}</span>${ts==='ahead'?'<span class="tag ahead">Watching ahead</span>':''}</div>
     </button>`}).join('');
+  const on=$('#offlineNote');on.hidden=!(BASE&&isOffline());
+  if(!on.hidden)on.textContent=savedAt?`You’re offline. Showing results from ${ago(savedAt)}. Nearu updates by itself when you’re back online.`:'You’re offline. Nearu updates by itself when you’re back online.';
   $('#checked').textContent=BASE?(checkedAt?'Last checked '+ago(checkedAt):'Checking…'):'Demo data · last checked just now';
   document.querySelectorAll('.card').forEach(b=>b.onclick=()=>openDetail(+b.dataset.id));
+}
+
+// A finished or not-yet-started trip: say what Nearu is (not) doing, with a quick way to change the dates.
+function openTripInfo(p,ts){
+  $('#detail').dataset.id=p.id;
+  const msg=ts==='ended'
+    ?`<b>${esc(p.name)}’s trip to ${esc(p.city)} ended on ${fmt(p.end)}</b>Nearu has stopped checking ${esc(p.city)} for ${esc(p.name)} and won’t send notifications about it. Change the dates if they’re still there.`
+    :`<b>Nearu starts watching ${esc(p.city)} on ${fmt(p.pre?addDays(p.start,-7):p.start)}</b>${p.pre?`That’s a week before the trip, with no notifications until ${fmt(p.start)}.`:`That’s the day the trip starts. Turn on “Watch the week before” to see what’s happening there sooner.`}`;
+  $('#detailInner').innerHTML=`<div class="grab"></div><button class="close" onclick="closeAll()">✕</button>
+    <h2>${esc(p.name)}</h2><p class="sub">${esc(p.city)} · ${span(p)}</p>
+    <div class="calm">${msg}</div>
+    <button class="primary" onclick="openForm(${p.id})">Change dates</button>
+    <button class="danger" id="tripRemove">Remove ${esc(p.name)}</button>`;
+  $('#tripRemove').onclick=()=>{people=people.filter(x=>x.id!==p.id);save();closeAll();setTimeout(render,250);toast('Removed '+p.name)};
+  $('#detail').scrollTop=0;openSheet('#detail');
 }
 
 function openSheet(id){$('#scrim').classList.add('on');$(id).classList.add('on');document.body.style.overflow='hidden'}
@@ -359,30 +595,52 @@ function closeAll(){$('#scrim').classList.remove('on');document.querySelectorAll
 $('#scrim').onclick=closeAll;
 
 function openDetail(id){
-  const p=people.find(x=>x.id===id),d=data(p.city);
+  $('#detail').dataset.id=id;
+  const p=people.find(x=>x.id===id);
+  const ts=tripState(p);
+  if(ts==='ended'||ts==='upcoming')return openTripInfo(p,ts);
+  const d=view(p.city);
   const ev=d.events.slice().sort((a,b)=>['high','medium','low'].indexOf(a.level)-['high','medium','low'].indexOf(b.level));
   $('#detailInner').innerHTML=`<div class="grab"></div><button class="close" onclick="closeAll()">✕</button>
     <h2>${esc(p.name)}</h2><p class="sub">${esc(p.city)} · ${span(p)}${d.tz?' · '+localTime(d.tz)+' local':''}</p>
-    ${state(d)==='untracked'||state(d)==='notFound'?'':`<div class="checkrow"><span id="checkedLine">${d.checkedAt?'Updated '+ago(d.checkedAt):d.pending?'First check in progress':BASE?'':'Demo data'}</span>
+    ${ts==='ahead'?`<p class="aheadnote">Watching ahead of the trip. No notifications until it starts on ${fmt(p.start)}.</p>`:''}
+    ${state(d)==='untracked'?'':`<div class="checkrow"><span id="checkedLine">${d.checkedAt?'Updated '+ago(d.checkedAt):d.pending?'First check in progress':BASE?'':'Demo data'}</span>
       <button class="checknow" id="checkNow"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Check now</button></div>`}
     ${state(d)?`<div class="calm">${({
-      badServer:`<b>Nearu’s server isn’t answering as expected</b>The address in index.html may be wrong, or the server is still running an old version. Open <span style="user-select:all;color:var(--text)">${esc(BASE)}</span> in your browser. It should show <span style="color:var(--text)">"version": 8</span>. If it doesn’t, run <span style="color:var(--text)">npx wrangler deploy</span> again from the Nearu backend folder.`,
+      badServer:`<b>Nearu’s server isn’t answering as expected</b>The address in index.html may be wrong, the server may still be running an old version, or it’s locked to a different website (see ALLOWED_ORIGIN in the backend README). Open <span style="user-select:all;color:var(--text)">${esc(BASE)}</span> in your browser. It should show <span style="color:var(--text)">"version": 18</span>. If it doesn’t, run <span style="color:var(--text)">npx wrangler deploy</span> again from the Nearu backend folder.`,
       untracked:`<b>Not tracked in the demo</b>The demo only covers Lisbon, Tokyo and Kraków. Once Nearu is connected to its server, every city is watched.`,
       notFound:`<b>We couldn’t find “${esc(p.city)}”</b>Check the spelling, or try the city’s name in English.`,
       full:`<b>Nearu is watching as many cities as it can</b>The free plan has room for a limited number. Cities nobody opens for two weeks drop off, which frees space.`,
       offline:`<b>Can’t reach Nearu’s server</b>Check your connection. If this keeps happening, check the server address in index.html.`,
       pending:`<b>Checking ${esc(p.city)} for the first time</b>This usually takes a minute or two. The page updates by itself.`
     })[state(d)]}</div>`:ev.length?ev.map((e,i)=>`<article class="event" style="animation-delay:${120+i*80}ms">
-      <div class="top"><span class="tag">${e.type}</span><span class="lvl" style="--c:${C[e.level]}"><i></i>${LBL[e.level]}</span></div>
-      <h3>${esc(e.title)}</h3>${whereLine(e,p)}<p>${esc(e.summary)}</p>${estimate(e,p)}
+      <div class="top"><span class="tag">${e.type}</span>${(e.updates||0)>0?'<span class="tag earlier" title="Nearu is following this story and linking new articles to it.">Following</span>':e.earlier?'<span class="tag earlier" title="Not in the latest news, but Nearu keeps following it because it was serious.">Earlier</span>':''}${e.marked?'<span class="tag mine">Changed by you</span>':e.followedByYou?'<span class="tag mine">Following for you</span>':''}<span class="lvl" style="--c:${C[e.level]}"><i></i>${LBL[e.level]}</span></div>
+      <h3>${esc(e.title)}</h3>${whereLine(e,p)}<p>${esc(e.summary||'No summary yet. The original story has the details.')}</p>${estimate(e,p)}
       <div class="why">ⓘ <span>${esc(e.why)}</span></div>
-      ${e.impact?`<p class="impact"><b>How it could affect ${esc(p.name)}</b>${esc(e.impact)}</p>`:''}
-      <div class="keys">${e.keys.map(k=>`<button class="key" data-k="${esc(k)}">${esc(k)} ⧉</button>`).join('')}</div>
-      <div class="foot"><span>${esc(e.src)} · ${e.ago}</span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Read original ↗</a>`:''}</div>
+      <p class="impact"><b>How it could affect ${esc(p.name)}</b>${esc(e.impact||'There’s no detail yet on how this affects people in the city. The original story may say more.')}</p>
+      <div class="keys">${(e.keys||[]).map(k=>`<button class="key" data-k="${esc(k)}">${esc(k)} ⧉</button>`).join('')}${(e.keysEn||[]).filter(k=>!(e.keys||[]).includes(k)).map(k=>`<button class="key en" data-k="${esc(k)}"><b>EN</b> ${esc(k)} ⧉</button>`).join('')}</div>
+      ${(e.articles||[]).length>1?`<details class="timeline"><summary>${e.articles.length-1} update${e.articles.length>2?'s':''} on this story · latest ${ago(e.articles[0].time)}</summary>
+        <ol>${e.articles.map(a=>`<li><a href="${esc(a.url||'#')}" target="_blank" rel="noopener">${esc(a.title)}</a><span>${esc([a.src,ago(a.time)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol></details>`:''}
+      <div class="foot"><span>${esc(e.src)} · ${e.ago}${e.firstSeen?` · first found ${ago(e.firstSeen)}`:''}</span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">Read original ↗</a>`:''}</div>
+      <div class="markbar"><button class="mk-open" data-i="${i}">Change</button>${e.marked?`<button class="mk-undo" data-i="${i}">Undo</button>`:''}</div>
+      <div class="markpanel" id="mp${i}" hidden>
+        <p class="mp-l">Rating</p><div class="chips">${['high','medium','low'].map(l=>`<button class="chip${e.level===l?' on':''}" data-i="${i}" data-level="${l}" style="--c:${C[l]}"><i></i>${LBL[l]}</button>`).join('')}</div>
+        <p class="mp-l">Type</p><div class="chips">${TYPES.map(t=>`<button class="chip${e.type===t?' on':''}" data-i="${i}" data-type="${t}">${t}</button>`).join('')}</div>
+        <button class="mk-irr" data-i="${i}">Not relevant: hide this story</button>
+      </div>
     </article>`).join(''):`<div class="calm"><b>Nothing notable right now</b>No accidents, outages or alerts reported near ${esc(p.city)}.</div>`}
     ${(d.others||[]).length?`<p class="label">Everything else we found (${d.others.length})</p>
-    <div class="others" id="othersList">${d.others.map((o,i)=>`<a ${o.url?`href="${esc(o.url)}" target="_blank" rel="noopener"`:''} ${i>=6?'hidden':''}><span class="t">${esc(o.title)}</span>${o.original?`<span class="o">${esc(o.original)}</span>`:''}<span class="m">${esc([o.type&&o.type!=='Other'?o.type:'',o.src,o.time?ago(o.time):''].filter(Boolean).join(' · '))}</span></a>`).join('')}
+    <div class="others" id="othersList">${d.others.map((o,i)=>`<div class="row" ${i>=6?'hidden':''}>
+        <a ${o.url?`href="${esc(o.url)}" target="_blank" rel="noopener"`:''}><span class="t" id="ot${i}">${esc(o.title)}</span></a>
+        ${o.original?`<span class="o">${esc(o.original)}</span>`:''}
+        ${(o.keysEn||[]).length?`<div class="kw" aria-label="English keywords">${o.keysEn.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}
+        <div class="acts"><span class="m">${esc([o.type&&o.type!=='Other'?o.type:'',o.src,o.time?ago(o.time):''].filter(Boolean).join(' · '))}</span>
+        ${o.foreign&&!o.original?`<button class="tr" data-i="${i}" data-lang="${esc(o.lang||'')}">Translate</button>`:''}
+        <button class="mk-rel" data-o="${i}">Relevant</button><button class="mk-nrel" data-o="${i}">Not relevant</button></div></div>`).join('')}
       ${d.others.length>6?`<button class="more" id="showAll">Show all ${d.others.length}</button>`:''}</div>`:''}
+    ${d.hiddenCount?`<details class="hiddenlist"><summary>${d.hiddenCount} stor${d.hiddenCount>1?'ies':'y'} hidden as not relevant</summary>
+      <div class="others">${(d.hidden||[]).map((h,hi)=>`<div class="row"><a ${h.url?`href="${esc(h.url)}" target="_blank" rel="noopener"`:''}><span class="t">${esc(h.title)}</span></a><span class="o">${esc(h.why||'')}</span>
+      <div class="acts"><span class="m">${esc([h.src,h.time?ago(h.time):''].filter(Boolean).join(' · '))}</span>${h.marked?`<button class="mk-hundo" data-h="${hi}">Undo</button>`:`<button class="mk-hrel" data-h="${hi}">Relevant</button>`}</div></div>`).join('')}</div></details>`:''}
     <p class="label">If you need help</p>
     <div class="info">${d.emergency?`<div><span>Emergency number</span><span>${d.emergency}</span></div>`:''}${(()=>{const e=embassyLink(d);return e.same?`<div><span>Your embassy</span><span>Not needed, they’re in ${esc(regionName(home))}</span></div>`:
       `<div><span>Your embassy</span><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)} ↗</a></div>`+(e.official?`<div><span>All embassies</span><a href="${esc(e.official)}" target="_blank" rel="noopener">Official list ↗</a></div>`:'')})()}
@@ -390,7 +648,20 @@ function openDetail(id){
     <button class="danger" onclick="openForm(${p.id})">Edit ${esc(p.name)}</button>`;
   $('#detailInner').querySelectorAll('.key').forEach(k=>k.onclick=()=>{try{navigator.clipboard.writeText(k.dataset.k)}catch(e){}toast('Copied: '+k.dataset.k)});
   const cb=$('#checkNow');if(cb)cb.onclick=()=>checkNow(p,cb);
-  const sa=$('#showAll');if(sa)sa.onclick=()=>{$('#othersList').querySelectorAll('a[hidden]').forEach(a=>a.hidden=false);sa.remove()};
+  // Your marks: change a story's rating or type, or mark it relevant / not relevant.
+  const redo=(msg)=>{render();openDetail(p.id);if(msg)toast(msg)};
+  const root=$('#detailInner');
+  root.querySelectorAll('.mk-open').forEach(b=>b.onclick=()=>{const pn=$('#mp'+b.dataset.i);pn.hidden=!pn.hidden;b.textContent=pn.hidden?'Change':'Close'});
+  root.querySelectorAll('.chip[data-level]').forEach(b=>b.onclick=()=>{setMark(ev[+b.dataset.i],{level:b.dataset.level,state:'relevant'},p.city);redo('Rating changed. Nearu will follow this story for 7 days.')});
+  root.querySelectorAll('.chip[data-type]').forEach(b=>b.onclick=()=>{setMark(ev[+b.dataset.i],{type:b.dataset.type,state:'relevant'},p.city);redo('Type changed')});
+  root.querySelectorAll('.mk-irr').forEach(b=>b.onclick=()=>{setMark(ev[+b.dataset.i],{state:'irrelevant'},p.city);redo('Hidden. You can bring it back from the hidden stories.')});
+  root.querySelectorAll('.mk-undo').forEach(b=>b.onclick=()=>{setMark(ev[+b.dataset.i],null,p.city);redo('Back to Nearu’s own rating')});
+  root.querySelectorAll('.mk-rel').forEach(b=>b.onclick=()=>{setMark(d.others[+b.dataset.o],{state:'relevant'},p.city);redo('Marked relevant. Nearu will follow this story for 7 days.')});
+  root.querySelectorAll('.mk-nrel').forEach(b=>b.onclick=()=>{setMark(d.others[+b.dataset.o],{state:'irrelevant'},p.city);redo('Hidden. Similar stories will be hidden too.')});
+  root.querySelectorAll('.mk-hrel').forEach(b=>b.onclick=()=>{setMark(d.hidden[+b.dataset.h],{state:'relevant'},p.city);redo('Marked relevant')});
+  root.querySelectorAll('.mk-hundo').forEach(b=>b.onclick=()=>{setMark(d.hidden[+b.dataset.h],null,p.city);redo('Back to Nearu’s own rating')});
+  const sa=$('#showAll');if(sa)sa.onclick=()=>{$('#othersList').querySelectorAll('.row[hidden]').forEach(a=>a.hidden=false);sa.remove()};
+  $('#detailInner').querySelectorAll('.tr').forEach(b=>b.onclick=()=>translateRow(b,d.others[+b.dataset.i]));
   $('#homeSel').onchange=e=>{setHome(e.target.value);openDetail(p.id)};
   if(!$('#detail').classList.contains('on')){$('#detail').scrollTop=0;openSheet('#detail')}
 }
@@ -439,25 +710,76 @@ function openForm(id){
 $('#add').onclick=()=>openForm(null);
 // Check every city right now, one after another (news sources ask for a few seconds between requests).
 $('#refreshAll').onclick=async()=>{
-  const btn=$('#refreshAll'),cities=[...new Map(people.map(p=>[norm(p.city),p.city.trim()])).values()];
-  if(!cities.length){toast('Add someone first');return}
-  btn.disabled=true;btn.classList.add('busy');let found=0,failed=0;
+  const btn=$('#refreshAll'),cities=watchedCities();
+  if(!people.length){toast('Add someone first');return}
+  if(!cities.length){toast('No one is away right now. Finished and upcoming trips aren’t checked.');return}
+  btn.disabled=true;btn.classList.add('busy');
+  const results=[];
   for(let i=0;i<cities.length;i++){
-    const c=cities[i];$('#summary').textContent=`Checking ${c}… (${i+1} of ${cities.length})`;
-    try{
-      if(!BASE){await new Promise(r=>setTimeout(r,700));const k=demoKey(c);if(k)DEMO[k].checkedAt=new Date().toISOString();continue}
-      const r=await fetch(BASE+'/check?name='+encodeURIComponent(c),{method:'POST'});
-      const d=await r.json().catch(()=>({}));
-      if(r.status===404&&d.notFound)LIVE[norm(c)]={...EMPTY,notFound:true};
-      else if(d.city){d.events=(d.events||[]).map(e=>({...e,ago:ago(e.time)}));LIVE[norm(c)]=d;found+=d.events.length}
-      else if(!r.ok)failed++;
-    }catch(e){failed++}
+    $('#summary').textContent=`Checking ${cities[i]}… (${i+1} of ${cities.length})`;
+    results.push([cities[i],await checkCity(cities[i])]);
+    render();refreshOpenDetail();$('#summary').textContent=`Checking… (${i+1} of ${cities.length} done)`;
   }
-  offline=false;checkedAt=new Date().toISOString();
-  btn.disabled=false;btn.classList.remove('busy');render();
-  toast(failed?`Checked ${cities.length-failed} of ${cities.length} cities. Try again in a moment for the rest.`:BASE?`All ${cities.length} cities checked`+(found?`. ${found} update${found>1?'s':''}.`:'. All quiet.'):`All ${cities.length} cities checked`);
+  btn.disabled=false;btn.classList.remove('busy');recomputeChecked();render();refreshOpenDetail();
+  // Same wording as a single check; with several cities, one summary line.
+  if(results.length===1){toast(resultText(...results[0]));return}
+  const bad=results.filter(([,r])=>['error','notFound','full','notTracked'].includes(r.state));
+  const n=results.reduce((s,[,r])=>s+(r.events||0),0);
+  toast(bad.length?`Checked ${results.length-bad.length} of ${results.length}. ${resultText(...bad[0])}`:`All ${results.length} cities checked. ${n?n+' update'+(n>1?'s':''):'All quiet'}.`);
 };
-$('#bell').onclick=()=>{alertsOn=!alertsOn;toast(alertsOn?'You’ll be pinged if anything happens':'Pings off · snapshot only')};
+// ---------- notifications ----------
+// The bell turns real push notifications on or off. When on, this device is registered with Nearu's server
+// together with your people and their cities, and the server notifies it about new relevant events,
+// even when Nearu is closed. Needs sw.js next to index.html, and on iPhone the app added to the Home Screen.
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let pushOn=(()=>{try{return localStorage.getItem('nearu-push')==='on'}catch(e){return false}})();
+function setBell(){const b=$('#bell');b.classList.toggle('on',pushOn);b.setAttribute('aria-checked',pushOn);b.querySelector('.state').textContent=pushOn?'On':'Off';b.title=pushOn?'Notifications are on. Tap to turn off.':'Notifications are off. Tap to turn on.'}
+function keyBytes(k){const p='='.repeat((4-k.length%4)%4),b=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+const postJSON=(path,body)=>api(path,{method:'POST',body:JSON.stringify(body)});
+async function currentSub(){
+  if(!('serviceWorker' in navigator))return null;
+  const reg=await navigator.serviceWorker.getRegistration();return reg?reg.pushManager.getSubscription():null;
+}
+async function pushSync(){
+  if(!pushOn||!BASE)return;
+  try{const sub=await currentSub();if(sub)await postJSON('/push/subscribe',{subscription:sub.toJSON(),people})}catch(e){}
+}
+let pushTimer;function pushSyncSoon(){clearTimeout(pushTimer);pushTimer=setTimeout(pushSync,1500)}
+async function turnOnPush(){
+  if(!BASE){toast('Notifications start working once Nearu is connected to its server.');return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    toast(isIOS&&!standalone?'On iPhone, first add Nearu to your Home Screen (Share › Add to Home Screen), then open it from there.':'This browser can’t receive notifications.');return}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('Notifications are blocked. Allow them for this site in your browser settings.');return}
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const {key}=await (await api('/push/key')).json();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
+  const r=await postJSON('/push/subscribe',{subscription:sub.toJSON(),people});
+  if(!r.ok)throw new Error('subscribe '+r.status);
+  pushOn=true;try{localStorage.setItem('nearu-push','on')}catch(e){}
+  setBell();
+// The content starts exactly below the pinned header, whatever its height on this screen.
+const headEl=document.querySelector('header');const setHead=()=>{const rootPad=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;document.documentElement.style.setProperty('--head-h',Math.max(0,headEl.offsetHeight-rootPad)+'px')};
+setHead();try{new ResizeObserver(setHead).observe(headEl)}catch(e){addEventListener('resize',setHead)}
+  await postJSON('/push/test',{endpoint:sub.endpoint}).catch(()=>{});
+  toast('Notifications on. A test notification is on its way.');
+}
+async function turnOffPush(){
+  try{const sub=await currentSub();if(sub){await postJSON('/push/unsubscribe',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}
+  pushOn=false;try{localStorage.setItem('nearu-push','off')}catch(e){}
+  setBell();toast('Notifications off. Nearu still updates when you open it.');
+}
+$('#bell').onclick=async()=>{
+  const b=$('#bell');b.disabled=true;
+  try{pushOn?await turnOffPush():await turnOnPush()}
+  catch(e){toast('Couldn’t turn on notifications here. They work on your own Nearu site, not in this preview.')}
+  b.disabled=false;
+};
+setBell();
+// Keep the server's copy of your people up to date, and notice if the browser dropped the subscription.
+(async()=>{if(!pushOn)return;try{const sub=await currentSub();if(!sub){pushOn=false;setBell();return}pushSync()}catch(e){}})();
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 render();sync();setInterval(()=>render(),60000);setInterval(sync,10*60000);
